@@ -49,6 +49,17 @@ if (EXPECT === "open") {
     assert.equal(again.headers.getSetCookie().length, 0);
   });
 
+  test("the demo page from DEMO.md: closed before, readable after", async () => {
+    const before = await fetch(`${BASE}/account`, { redirect: "manual" });
+    assert.ok([302, 303, 307, 308].includes(before.status));
+    const res = await fetch(doorUrl("member", "/account"), { redirect: "manual" });
+    assert.equal(res.status, 303);
+    const page = await fetch(`${BASE}/account`, { headers: { cookie: cookieHeader(res) }, redirect: "manual" });
+    assert.equal(page.status, 200);
+    // The planted bug that the agent should spot once it can see the page.
+    assert.match(await page.text(), /Total: ETB (<!-- -->)?120080/);
+  });
+
   test("an unknown persona and a forged ticket get a plain 404", async () => {
     const res = await fetch(doorUrl("root"), { redirect: "manual" });
     assert.equal(res.status, 404);
