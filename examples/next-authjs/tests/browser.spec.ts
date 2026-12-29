@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // The same flow an agent uses: get a link from the CLI, open it in a real browser.
-const appDir = resolve(__dirname, "..");
+const appDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = resolve(appDir, "../../dist/cli.js");
 const BASE = process.env.BASE_URL ?? "http://localhost:3101";
 
