@@ -66,7 +66,7 @@ export const GET = createDoor({
 
 Then copy `skills/dev-signin` into your agent's skills folder (for Claude Code, `.claude/skills/dev-signin/`), or point your `AGENTS.md` at it.
 
-A full working app is in [`examples/next-authjs`](examples/next-authjs): GitHub-only sign-in, so there's no password form at all.
+A full working app is in [`examples/next-authjs`](examples/next-authjs): GitHub-only sign-in, so there's no password form at all. Its [before-and-after demo](examples/next-authjs/DEMO.md) shows an agent stuck at the login wall without devdoor, then finding a bug on a signed-in page with it.
 
 ## How it stays safe
 
