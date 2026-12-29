@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 // is glued together instead of added up.
 const order = {
   id: "A-1042",
-  items: [{ name: "Notebook", price: "1200" }],
-  shipping: "80",
+  items: [{ name: "Notebook", price: "12" }],
+  shipping: "5",
 };
 
 export default async function Account() {
@@ -23,10 +23,10 @@ export default async function Account() {
       <p data-testid="who">Signed in as {session.user.email}</p>
       <h2>Order {order.id}</h2>
       <ul>
-        <li>Notebook: ETB {subtotal}</li>
-        <li>Shipping: ETB {order.shipping}</li>
+        <li>Notebook: ${subtotal}</li>
+        <li>Shipping: ${order.shipping}</li>
       </ul>
-      <p data-testid="total">Total: ETB {total}</p>
+      <p data-testid="total">Total: ${total}</p>
     </main>
   );
 }
