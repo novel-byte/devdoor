@@ -29,16 +29,22 @@ devdoor isn't published to npm yet. Until it is, install it from this repository
 
 ```bash
 npm install -D github:novel-byte/devdoor
-npx devdoor init      # DEVDOOR_SECRET and DEVDOOR_ENABLE=1 into .env.local; .gitignore updated
+npx devdoor init
 ```
 
-```ts
-// devdoor.config.ts
-import type { Personas } from "devdoor";
-export const personas: Personas = {
-  admin: { email: "admin@devdoor.test", name: "Ada Admin" },
-};
+`init` does the whole setup in one go, and never overwrites a file you already have:
+
+- adds `DEVDOOR_SECRET` and `DEVDOOR_ENABLE=1` to `.env.local`, and `.env.local` and `.devdoor/` to `.gitignore`
+- adds `devdoor.config.ts` with two test users, `admin` and `member`
+- adds the sign-in route at `app/devdoor/enter/route.ts` (or `src/app/...`), wired to Auth.js
+
+If your Auth.js config uses database sessions, the route has one TODO: pass it the same adapter you give `NextAuth({ adapter })`. Edit the test users so their emails match your seed data. Then start your dev server and run:
+
+```bash
+npx devdoor url --as admin --to /dashboard
 ```
+
+For other setups, run `npx devdoor init --no-scaffold` and mount the door yourself:
 
 ```ts
 // app/devdoor/enter/route.ts  (not "_devdoor": Next.js never routes folders that start with "_")
@@ -54,6 +60,7 @@ export const GET = createDoor({
   personas,
   adapter: authjs({ strategy: "jwt", secret: process.env.AUTH_SECRET!, encode }),
   // database sessions: authjs({ strategy: "database", adapter: yourAuthjsAdapter })
+  // your own session code: custom(...) from "devdoor/custom"
 });
 ```
 
@@ -78,7 +85,7 @@ The ticket is the real lock. Next.js route handlers can't reliably see the calle
 ## CLI
 
 ```text
-devdoor init                                  Create DEVDOOR_SECRET and DEVDOOR_ENABLE=1 in .env.local
+devdoor init [--no-scaffold]                  Set up secrets, .gitignore, the route and test users
 devdoor url --as <persona> [--to /path]       Print a one-time sign-in link
             [--base http://localhost:3000] [--path /devdoor/enter] [--ttl 60]
 devdoor state --as <persona> [-o file]        Sign in with Playwright and save storage state
@@ -94,7 +101,7 @@ npm test                                      # unit tests: tickets, every guard
 cd examples/next-authjs && npm ci && ./scripts/e2e.sh
 ```
 
-`e2e.sh` runs the example three times: `next dev` with JWT sessions, `next dev` with database sessions, and a production build, where the door must stay shut. `WITH_BROWSER=1` adds a Playwright test in a real browser; CI runs all of it.
+`scripts/scaffold-check.sh` deletes the example's route and test users, runs `devdoor init`, and signs in with what it generated. `e2e.sh` runs the example three times: `next dev` with JWT sessions, `next dev` with database sessions, and a production build, where the door must stay shut. `WITH_BROWSER=1` adds a Playwright test in a real browser; CI runs all of it.
 
 ## Not yet
 

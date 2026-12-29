@@ -28,39 +28,14 @@ If devdoor isn't on npm yet, install it from the git repository the user points 
 
 ```bash
 npm install -D devdoor
-npx devdoor init        # writes DEVDOOR_SECRET and DEVDOOR_ENABLE=1 to .env.local, updates .gitignore
+npx devdoor init
 ```
 
-Add the personas. Use the app's existing seed users if it has them, otherwise test emails on a reserved domain:
+For a Next.js App Router app on Auth.js, `init` adds everything: the secret and `DEVDOOR_ENABLE=1` in `.env.local`, the `.gitignore` lines, `devdoor.config.ts` with test users, and the route at `app/devdoor/enter/route.ts`. It never overwrites existing files. Read what it prints:
 
-```ts
-// devdoor.config.ts
-import type { Personas } from "devdoor";
-export const personas: Personas = {
-  admin: { email: "admin@devdoor.test", name: "Ada Admin" },
-  member: { email: "member@devdoor.test", name: "Mo Member" },
-};
-```
-
-Mount the door. In Next.js the folder must not start with an underscore, because Next.js never routes private folders:
-
-```ts
-// app/devdoor/enter/route.ts
-import { createDoor } from "devdoor";
-import { authjs } from "devdoor/authjs";
-import { encode } from "next-auth/jwt";
-import { personas } from "../../../devdoor.config";
-
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
-export const GET = createDoor({
-  personas,
-  // JWT sessions (the Auth.js default):
-  adapter: authjs({ strategy: "jwt", secret: process.env.AUTH_SECRET!, encode }),
-  // Database sessions: authjs({ strategy: "database", adapter: <the same adapter passed to NextAuth> })
-});
-```
+- If it says the app uses database sessions, finish the TODO in the route by passing the same adapter the app gives `NextAuth({ adapter })`.
+- Change the test users' emails to users the app's seed data creates, if it has any.
+- If it says it skipped the route, mount `createDoor()` yourself at a path that doesn't start with an underscore (Next.js never routes those). See the package README.
 
 For the app's own session code, use `custom()` from `devdoor/custom` and call the app's existing "create session" function inside it.
 
