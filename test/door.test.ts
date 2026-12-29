@@ -1,0 +1,104 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createDoor, isSafeRedirect, mintTicket } from "../src/index";
+import { custom } from "../src/custom";
+
+const SECRET = "d".repeat(40);
+const personas = { admin: { email: "admin@devdoor.test", name: "Admin" } };
+
+function makeDoor(onRefuse?: (r: string) => void) {
+  const createSession = vi.fn(async () => ({ cookies: [{ name: "sid", value: "abc", httpOnly: true }] }));
+  const door = createDoor({ personas, adapter: custom(createSession), onRefuse });
+  return { door, createSession };
+}
+
+function req(ticket: string | null, host = "localhost:3000", method = "GET") {
+  const url = new URL(`http://${host}/devdoor/enter`);
+  if (ticket !== null) url.searchParams.set("t", ticket);
+  return new Request(url, { method, headers: { host } });
+}
+
+let saved: NodeJS.ProcessEnv;
+beforeEach(() => {
+  saved = { ...process.env };
+  process.env.NODE_ENV = "development";
+  process.env.DEVDOOR_ENABLE = "1";
+  process.env.DEVDOOR_SECRET = SECRET;
+});
+afterEach(() => {
+  process.env = saved;
+});
+
+describe("the door", () => {
+  it("signs a persona in and redirects", async () => {
+    const { door, createSession } = makeDoor();
+    const res = await door(req(mintTicket({ persona: "admin", to: "/dashboard" }, SECRET)));
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard");
+    expect(res.headers.get("set-cookie")).toContain("sid=abc");
+    expect(res.headers.get("set-cookie")).toContain("HttpOnly");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(createSession).toHaveBeenCalledOnce();
+  });
+
+  const refusals: Array<[string, () => void, () => Request]> = [
+    ["production", () => (process.env.NODE_ENV = "production"), () => req(mintTicket({ persona: "admin" }, SECRET))],
+    ["not-enabled", () => delete process.env.DEVDOOR_ENABLE, () => req(mintTicket({ persona: "admin" }, SECRET))],
+    ["not-enabled", () => (process.env.DEVDOOR_ENABLE = "true"), () => req(mintTicket({ persona: "admin" }, SECRET))],
+    ["no-secret", () => (process.env.DEVDOOR_SECRET = "short"), () => req(mintTicket({ persona: "admin" }, SECRET))],
+    ["host", () => {}, () => req(mintTicket({ persona: "admin" }, SECRET), "192.168.1.20:3000")],
+    ["host", () => {}, () => req(mintTicket({ persona: "admin" }, SECRET), "example.com")],
+    ["method", () => {}, () => req(mintTicket({ persona: "admin" }, SECRET), "localhost:3000", "POST")],
+    ["ticket-missing", () => {}, () => req(null)],
+    ["ticket-invalid", () => {}, () => req(mintTicket({ persona: "admin" }, "e".repeat(40)))],
+    ["ticket-expired", () => {}, () => req(mintTicket({ persona: "admin", now: Date.now() - 120_000 }, SECRET))],
+    ["persona", () => {}, () => req(mintTicket({ persona: "root" }, SECRET))],
+    ["persona", () => {}, () => req(mintTicket({ persona: "__proto__" }, SECRET))],
+    ["redirect", () => {}, () => req(mintTicket({ persona: "admin", to: "//evil.example" }, SECRET))],
+    ["redirect", () => {}, () => req(mintTicket({ persona: "admin", to: "https://evil.example" }, SECRET))],
+  ];
+
+  for (const [reason, setup, build] of refusals) {
+    it(`answers a plain 404 for ${reason}`, async () => {
+      const seen: string[] = [];
+      const { door, createSession } = makeDoor((r) => seen.push(r));
+      setup();
+      const res = await door(build());
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("Not Found");
+      expect(res.headers.get("set-cookie")).toBeNull();
+      expect(seen).toEqual([reason]);
+      expect(createSession).not.toHaveBeenCalled();
+    });
+  }
+
+  it("lets a ticket be used only once", async () => {
+    const seen: string[] = [];
+    const { door } = makeDoor((r) => seen.push(r));
+    const t = mintTicket({ persona: "admin" }, SECRET);
+    expect((await door(req(t))).status).toBe(303);
+    expect((await door(req(t))).status).toBe(404);
+    expect(seen).toEqual(["ticket-used"]);
+  });
+
+  it("answers on 127.0.0.1 and *.localhost", async () => {
+    const { door } = makeDoor();
+    expect((await door(req(mintTicket({ persona: "admin" }, SECRET), "127.0.0.1:3000"))).status).toBe(303);
+    expect((await door(req(mintTicket({ persona: "admin" }, SECRET), "app.localhost:3000"))).status).toBe(303);
+  });
+
+  it("refuses a spoofed Host header that disagrees with the URL", async () => {
+    const { door } = makeDoor();
+    const url = new URL("http://localhost:3000/devdoor/enter");
+    url.searchParams.set("t", mintTicket({ persona: "admin" }, SECRET));
+    const res = await door(new Request(url, { headers: { host: "attacker.example" } }));
+    expect(res.status).toBe(404);
+  });
+});
+
+describe("redirect checks", () => {
+  it("accepts same-site paths only", () => {
+    expect(isSafeRedirect("/")).toBe(true);
+    expect(isSafeRedirect("/a/b?c=1")).toBe(true);
+    for (const bad of ["", "dashboard", "//x.com", "/\\x.com", "https://x.com", "/a\nb"]) expect(isSafeRedirect(bad)).toBe(false);
+  });
+});

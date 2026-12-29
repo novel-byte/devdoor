@@ -1,0 +1,25 @@
+{
+  "name": "devdoor-example-next-authjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "e2e:http": "node --test tests/http.e2e.mjs",
+    "e2e:browser": "playwright test"
+  },
+  "dependencies": {
+    "devdoor": "file:../..",
+    "next": "16.5.3",
+    "next-auth": "5.0.0-beta.32",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

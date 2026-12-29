@@ -1,0 +1,70 @@
+{
+  "name": "devdoor",
+  "version": "0.1.0",
+  "description": "A dev-only sign-in door so coding agents can test the signed-in pages of your own app without typing a password.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "devdoor": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./authjs": {
+      "types": "./dist/authjs.d.ts",
+      "import": "./dist/authjs.js"
+    },
+    "./custom": {
+      "types": "./dist/custom.d.ts",
+      "import": "./dist/custom.js"
+    }
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepare": "npm run build"
+  },
+  "peerDependencies": {
+    "playwright": ">=1.40"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@auth/core": "^0.41.3",
+    "@types/node": "^22.20.8",
+    "playwright": "^1.66.1",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novel-byte/devdoor.git"
+  },
+  "keywords": [
+    "coding-agents",
+    "agent-skills",
+    "auth",
+    "authjs",
+    "nextauth",
+    "nextjs",
+    "playwright",
+    "testing",
+    "dev-login"
+  ]
+}
