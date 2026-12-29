@@ -2,11 +2,14 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { mintTicket, MIN_SECRET_LENGTH, DEFAULT_TTL_SECONDS } from "./ticket.js";
+import { scaffold } from "./scaffold.js";
 
 const HELP = `devdoor: a dev-only sign-in door for coding agents
 
 Usage:
-  devdoor init                         Create DEVDOOR_SECRET and DEVDOOR_ENABLE=1 in .env.local
+  devdoor init [--no-scaffold]         Set up devdoor: DEVDOOR_SECRET and DEVDOOR_ENABLE=1 in .env.local,
+                                       .gitignore lines, and for Next.js + Auth.js the sign-in route
+                                       and devdoor.config.ts (existing files are never overwritten)
   devdoor url --as <persona> [--to /path] [--base http://localhost:3000]
                                        Print a one-time sign-in link (valid ${DEFAULT_TTL_SECONDS}s, single use)
   devdoor state --as <persona> [--to /path] [-o .devdoor/<persona>.json]
@@ -109,7 +112,7 @@ function ensureLine(file: string, line: string): boolean {
   return true;
 }
 
-function init(cwd: string): void {
+function init(cwd: string, flags: Flags = {}): void {
   const envFile = join(cwd, ".env.local");
   const env = loadEnv(cwd, {});
   if (!env.DEVDOOR_SECRET) {
@@ -123,7 +126,19 @@ function init(cwd: string): void {
   const gi = join(cwd, ".gitignore");
   if (ensureLine(gi, ".env.local")) console.log("Added .env.local to .gitignore");
   if (ensureLine(gi, ".devdoor/")) console.log("Added .devdoor/ to .gitignore");
-  console.log('Next: mount the door at /devdoor/enter, then run "npx devdoor url --as <persona>".');
+  if (flags["no-scaffold"]) {
+    console.log('Next: mount the door at /devdoor/enter, then run "npx devdoor url --as <persona>".');
+    return;
+  }
+  const s = scaffold(cwd);
+  for (const f of s.created) console.log(`Created ${f}`);
+  for (const f of s.kept) console.log(`Kept your existing ${f}`);
+  if (s.skipped) {
+    console.log(s.skipped);
+    return;
+  }
+  for (const n of s.notes) console.log(`note: ${n}`);
+  console.log('Next: start your dev server, then run "npx devdoor url --as admin --to /".');
 }
 
 function gitignoreCovers(cwd: string, name: string): boolean {
@@ -187,7 +202,7 @@ export async function main(): Promise<void> {
   const cwd = resolve(str(flags, "cwd") ?? process.cwd());
   switch (cmd) {
     case "init":
-      return init(cwd);
+      return init(cwd, flags);
     case "url":
       console.log(urlFromFlags(flags, cwd).url);
       return;
