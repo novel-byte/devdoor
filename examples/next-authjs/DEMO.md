@@ -30,14 +30,14 @@ GET /account                      -> the signed-in page:
   Your account
   Signed in as member@devdoor.test
   Order A-1042
-  Notebook: ETB 1200
-  Shipping: ETB 80
-  Total: ETB 120080
+  Notebook: $12
+  Shipping: $5
+  Total: $125
 
 GET /devdoor/enter?t=… (again)    -> 404, the link works only once
 ```
 
-The agent can now answer: the total should be ETB 1,280, but the page shows ETB 120080, because `"1200" + "80"` joins two strings. The fix is to add numbers, for example `Number(subtotal) + Number(shipping)`, in `app/account/page.tsx`.
+The agent can now answer: the total should be $17, but the page shows $125, because `"12" + "5"` joins two strings. The fix is to add numbers, for example `Number(subtotal) + Number(shipping)`, in `app/account/page.tsx`.
 
 ## What changed
 

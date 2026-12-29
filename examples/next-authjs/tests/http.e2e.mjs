@@ -57,7 +57,7 @@ if (EXPECT === "open") {
     const page = await fetch(`${BASE}/account`, { headers: { cookie: cookieHeader(res) }, redirect: "manual" });
     assert.equal(page.status, 200);
     // The planted bug that the agent should spot once it can see the page.
-    assert.match(await page.text(), /Total: ETB (<!-- -->)?120080/);
+    assert.match(await page.text(), /Total: \$(<!-- -->)?125/);
   });
 
   test("an unknown persona and a forged ticket get a plain 404", async () => {
