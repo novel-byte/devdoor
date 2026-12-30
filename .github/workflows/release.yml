@@ -1,0 +1,62 @@
+name: release
+
+# Publishes devdoor to npm. It never runs on pushes or pull requests: only when a
+# GitHub release is published, or by hand (a dry run unless you untick it).
+#
+# Publishing uses npm trusted publishing (OIDC), so there is no npm token in this
+# repository. npm records provenance that links the package to this workflow
+# run. The job runs in the "npm" environment; give that environment required
+# reviewers in Settings > Environments so every publish waits for a person.
+# See docs/releasing.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: build, test and pack, but don't publish"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: ${{ github.repository == 'novel-byte/devdoor' }}
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # only for npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # ships an npm with trusted publishing
+          registry-url: https://registry.npmjs.org
+      - name: The release tag matches package.json
+        if: ${{ github.event_name == 'release' }}
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [ "$TAG" = "v$version" ] || { echo "Release tag $TAG doesn't match package.json version $version"; exit 1; }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Packed-package smoke test
+        run: ./scripts/pack-smoke.sh
+      - name: Publish
+        if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+        run: npm publish --provenance --access public
+      - name: Dry run
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: npm publish --dry-run --access public
