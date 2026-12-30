@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an improvement or support for another setup.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, not the solution. For example, "my agent can't sign in to a SvelteKit app".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: textarea
+    id: safety
+    attributes:
+      label: Could this make the door open somewhere it shouldn't?
+      description: Any change that widens where devdoor works needs an answer here.

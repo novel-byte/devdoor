@@ -1,0 +1,67 @@
+name: Bug report
+description: Something in devdoor doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Don't paste secrets or live links.** Leave out `DEVDOOR_SECRET`, `AUTH_SECRET`, sign-in links, session cookies and storage-state files, even expired ones. For a security problem, use the Security tab instead (see SECURITY.md).
+  - type: input
+    id: devdoor
+    attributes:
+      label: devdoor version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: next
+    attributes:
+      label: Next.js version
+      placeholder: "16.5.3"
+    validations:
+      required: true
+  - type: input
+    id: nextauth
+    attributes:
+      label: next-auth (Auth.js) version
+      description: Write "none" if you use the custom() adapter.
+      placeholder: "5.0.0-beta.32"
+    validations:
+      required: true
+  - type: dropdown
+    id: strategy
+    attributes:
+      label: Session strategy
+      options: [JWT, Database, "Custom adapter", "Not sure"]
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js version
+      placeholder: "22.12.0"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The smallest setup that shows the problem. A link to a public repository helps most.
+      placeholder: |
+        1. npx devdoor init
+        2. npm run dev
+        3. npx devdoor url --as admin --to /dashboard, then open it
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output (sanitized)
+      description: "The `[devdoor]` line from the dev server console and the output of `npx devdoor doctor`. Remove any `?t=` link before pasting."
+      render: text
