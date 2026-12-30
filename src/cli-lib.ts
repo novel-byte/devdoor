@@ -99,6 +99,9 @@ function urlFromFlags(flags: Flags, cwd: string): { url: string; persona: string
       ttl,
       secret,
     });
+    if (env.DEVDOOR_ENABLE !== "1") {
+      process.stderr.write('devdoor: warning: DEVDOOR_ENABLE isn\'t "1" in .env.local, so the door will answer 404. Run "npx devdoor init".\n');
+    }
     return { url, persona, to };
   } catch (e) {
     fail((e as Error).message);
@@ -166,6 +169,27 @@ export function doctor(cwd: string): { problems: string[]; notes: string[] } {
   if (!gitignoreCovers(cwd, ".env.local")) problems.push(".gitignore doesn't cover .env.local.");
   if (!gitignoreCovers(cwd, ".devdoor/")) problems.push(".gitignore doesn't cover .devdoor/, where saved sessions go.");
   if (env.DEVDOOR_ENABLE !== "1") notes.push("DEVDOOR_ENABLE isn't 1, so the door answers 404 until you set it in .env.local.");
+
+  const pkgPath = join(cwd, "package.json");
+  const pkg = existsSync(pkgPath) ? (JSON.parse(readFileSync(pkgPath, "utf8")) as Record<string, any>) : null;
+  const deps = { ...(pkg?.dependencies ?? {}), ...(pkg?.devDependencies ?? {}) };
+  if (deps["next-auth"]) {
+    const hasAuthSecret = [".env", ".env.local", ".env.development", ".env.development.local"].some((f) => {
+      const p = join(cwd, f);
+      return existsSync(p) && /^\s*(export\s+)?AUTH_SECRET\s*=\s*\S/m.test(readFileSync(p, "utf8"));
+    });
+    if (!hasAuthSecret && !process.env.AUTH_SECRET) problems.push("No AUTH_SECRET in your env files. Auth.js and the door both need it (npx auth secret).");
+  }
+  if (deps.next) {
+    const routes = ["app/devdoor/enter/route.ts", "app/devdoor/enter/route.js", "src/app/devdoor/enter/route.ts", "src/app/devdoor/enter/route.js"];
+    if (!routes.some((r) => existsSync(join(cwd, r)))) {
+      notes.push('No door route at app/devdoor/enter/route.ts. Run "npx devdoor init" to add it, or check where you mounted createDoor().');
+    }
+    const devScript = String(pkg?.scripts?.dev ?? "");
+    if (devScript.includes("next dev") && !/(-H|--hostname)\s+(localhost|127\.0\.0\.1)/.test(devScript)) {
+      notes.push('"next dev" listens on every network interface by default. To keep the dev server on this machine only, use "next dev -H localhost".');
+    }
+  }
   return { problems, notes };
 }
 

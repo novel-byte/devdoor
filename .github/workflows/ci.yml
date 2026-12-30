@@ -28,3 +28,32 @@ jobs:
       - name: One-command setup works on its own
         working-directory: examples/next-authjs
         run: ./scripts/scaffold-check.sh
+
+  # The Next.js and Auth.js versions devdoor supports, each run through the same
+  # end-to-end checks (JWT sessions, database sessions, production build).
+  compatibility:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node: 20, next: "15.5.31", next-auth: "5.0.0-beta.25" }
+          - { node: 22, next: "15.5.31", next-auth: "5.0.0-beta.29" }
+          - { node: 22, next: "15.5.31", next-auth: "5.0.0-beta.32" }
+          - { node: 22, next: "16.5.3", next-auth: "5.0.0-beta.32" }
+    name: next ${{ matrix.next }}, next-auth ${{ matrix.next-auth }}, node ${{ matrix.node }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Install the example app with these versions
+        working-directory: examples/next-authjs
+        run: |
+          npm ci
+          npm install --no-save next@${{ matrix.next }} next-auth@${{ matrix.next-auth }}
+      - name: End-to-end checks
+        working-directory: examples/next-authjs
+        run: ./scripts/e2e.sh

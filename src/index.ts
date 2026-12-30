@@ -1,4 +1,14 @@
-export { createDoor, environmentRefusal, isAllowedHost, isSafeRedirect, serializeCookie } from "./door.js";
+export {
+  createDoor,
+  environmentRefusal,
+  forwardedRefusal,
+  isAllowedHost,
+  isSafeRedirect,
+  refusalHint,
+  serializeCookie,
+  FailureThrottle,
+  HOSTED_ENV_VARS,
+} from "./door.js";
 export {
   mintTicket,
   verifyTicket,

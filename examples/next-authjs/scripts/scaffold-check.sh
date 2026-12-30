@@ -25,5 +25,6 @@ grep -q "Created app/devdoor/enter/route.ts" /tmp/devdoor-init.log
 
 ./node_modules/.bin/next dev -p 3104 >/tmp/devdoor-scaffold.log 2>&1 & pid=$!
 for _ in $(seq 1 120); do curl -s -o /dev/null http://localhost:3104/ && break; sleep 1; done
-BASE_URL=http://localhost:3104 EXPECT=open node --test tests/http.e2e.mjs
+# The generated config has no short-lived "brief" persona, so skip the expiry check here.
+SKIP_EXPIRY=1 BASE_URL=http://localhost:3104 EXPECT=open node --test tests/http.e2e.mjs
 echo "ok - devdoor init scaffolded a working door"
