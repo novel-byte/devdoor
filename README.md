@@ -30,7 +30,7 @@ npx devdoor init
 
 1. Edit the test users so their emails match your seed data. Use reserved test addresses such as `admin@devdoor.test`.
 2. If you use database sessions, finish the one TODO in the route: pass it your Auth.js adapter.
-3. Copy `skills/dev-signin` from the package into your agent's skills folder (for Claude Code, `.claude/skills/dev-signin/`), or point your `AGENTS.md` at it.
+3. Add the skill for your agent with `npx skills add novel-byte/devdoor`. Or copy `skills/dev-signin` from the package into your agent's skills folder (for Claude Code, `.claude/skills/dev-signin/`), or point your `AGENTS.md` at it.
 4. Start your dev server and run `npx devdoor url --as admin --to /dashboard`.
 
 If your app adds data at sign-in, such as a role, see [How the session works](#how-the-session-works). For a full working app, see [`examples/next-authjs`](examples/next-authjs) and its [before-and-after demo](examples/next-authjs/DEMO.md).
