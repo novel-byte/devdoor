@@ -11,6 +11,10 @@ Coding agents won't type passwords, so they get stuck at your login page. With d
 
 It isn't a sandbox: the agent can do whatever your test user can, so give test users only the access you'd give the agent.
 
+![Terminal recording from the example app: without devdoor the account page redirects to sign-in; with devdoor a one-time link signs in and the page shows a wrong total; the same link then gets a 404.](docs/demo/demo.svg)
+
+A real run against [`examples/next-authjs`](examples/next-authjs), with long tokens shortened. The full write-up is in its [demo](examples/next-authjs/DEMO.md).
+
 ## Why
 
 Coding agents refuse to type passwords, even for test accounts on localhost, so they stop the moment they need to check a signed-in page ([anthropics/claude-code#78160](https://github.com/anthropics/claude-code/issues/78160)). devdoor gives them a fresh, one-time signed-in link for each test user whenever they ask, so nobody has to hand-write a dev-login endpoint in every project.
