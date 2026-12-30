@@ -1,0 +1,87 @@
+name: canary
+
+# An early warning for upcoming Next.js and Auth.js releases. It runs the same
+# end-to-end checks as CI against versions devdoor doesn't support yet. It never
+# blocks a pull request and never changes the supported range: a person reads
+# the result and decides. Failures go into one open issue titled
+# "Canary: upcoming versions fail", which is updated instead of duplicated and
+# closed again once the lane passes.
+
+on:
+  workflow_dispatch:
+  # A change to this file runs it once on its pull request (without reporting).
+  pull_request:
+    paths: [.github/workflows/canary.yml]
+  schedule:
+    - cron: "23 5 * * 1" # Mondays
+
+permissions:
+  contents: read
+
+jobs:
+  upcoming:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lane: "latest Next.js", next: "latest", next-auth: "beta" }
+          - { lane: "Next.js canary", next: "canary", next-auth: "beta" }
+    name: ${{ matrix.lane }}
+    outputs:
+      result: ${{ steps.e2e.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install upcoming versions into the example
+        id: install
+        working-directory: examples/next-authjs
+        run: |
+          npm ci
+          npm install --no-save next@${{ matrix.next }} next-auth@${{ matrix.next-auth }}
+          echo "versions=next $(node -p 'require("next/package.json").version'), next-auth $(node -p 'require("next-auth/package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: End-to-end checks
+        id: e2e
+        continue-on-error: true
+        working-directory: examples/next-authjs
+        run: SKIP_EXPIRY=1 ./scripts/e2e.sh
+      - name: Record the result
+        run: |
+          mkdir -p result
+          echo "${{ matrix.lane }} (${{ steps.install.outputs.versions }}): ${{ steps.e2e.outcome }}" > "result/${{ strategy.job-index }}.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canary-${{ strategy.job-index }}
+          path: result/
+
+  report:
+    needs: upcoming
+    if: ${{ always() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: canary-*
+          merge-multiple: true
+          path: result
+      - name: Open, update or close the canary issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Canary: upcoming versions fail"
+          summary=$(cat result/*.txt 2>/dev/null || echo "no results were recorded")
+          issue=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if grep -q ": failure" result/*.txt 2>/dev/null || [ -z "$(ls result 2>/dev/null)" ]; then
+            body=$(printf 'The weekly canary run failed against upcoming versions. This does not affect supported versions.\n\n%s\n\nRun: %s' "$summary" "$RUN_URL")
+            if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "$(printf 'The canary lanes pass again.\n\n%s\n\nRun: %s' "$summary" "$RUN_URL")"
+          fi
