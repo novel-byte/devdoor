@@ -6,6 +6,10 @@ All notable changes to devdoor. The format follows [Keep a Changelog](https://ke
 
 ## Unreleased
 
+### Changed
+
+- The README is much shorter. The full security checks, session details, troubleshooting and test notes are now in `docs/guide.md`.
+
 ## 0.1.0 - 2026-12-30
 
 ### Added
