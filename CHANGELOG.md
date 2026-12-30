@@ -6,6 +6,8 @@ All notable changes to devdoor. The format follows [Keep a Changelog](https://ke
 
 ## Unreleased
 
+## 0.1.1 - 2026-12-30
+
 ### Changed
 
 - The README is much shorter. The full security checks, session details, troubleshooting and test notes are now in `docs/guide.md`. It keeps a short "Why" and a pointer for Laravel, Better Auth and Clerk users.
