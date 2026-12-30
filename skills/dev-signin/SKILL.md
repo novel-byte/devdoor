@@ -39,7 +39,7 @@ For a Next.js App Router app on Auth.js, `init` adds everything: the secret and 
 
 For the app's own session code, use `custom()` from `devdoor/custom` and call the app's existing "create session" function inside it.
 
-Run `npx devdoor doctor` and fix every problem it reports.
+Run `npx devdoor doctor` and fix every line starting with `error:`. Mention any `warning:` lines to the user rather than changing their auth config yourself.
 
 ## 3. Sign in
 

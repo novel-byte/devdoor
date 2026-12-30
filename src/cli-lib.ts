@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, appendFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { mintTicket, MIN_SECRET_LENGTH, DEFAULT_TTL_SECONDS } from "./ticket.js";
-import { scaffold } from "./scaffold.js";
+import { detect, scaffold } from "./scaffold.js";
+import { HOSTED_ENV_VARS } from "./door.js";
 
 const HELP = `devdoor: a dev-only sign-in door for coding agents
 
@@ -14,7 +15,8 @@ Usage:
                                        Print a one-time sign-in link (valid ${DEFAULT_TTL_SECONDS}s, single use)
   devdoor state --as <persona> [--to /path] [-o .devdoor/<persona>.json]
                                        Sign in with Playwright and save a storage-state file
-  devdoor doctor                       Check that secrets and saved sessions stay out of git
+  devdoor doctor                       Check the setup: secrets, versions, session strategy, the route,
+                                       test users and network exposure (works offline)
 
 Options:
   --path <path>   Where the door route is mounted (default /devdoor/enter)
@@ -182,15 +184,114 @@ export function doctor(cwd: string): { problems: string[]; notes: string[] } {
   }
   if (deps.next) {
     const routes = ["app/devdoor/enter/route.ts", "app/devdoor/enter/route.js", "src/app/devdoor/enter/route.ts", "src/app/devdoor/enter/route.js"];
-    if (!routes.some((r) => existsSync(join(cwd, r)))) {
+    const route = routes.find((r) => existsSync(join(cwd, r)));
+    if (!route) {
       notes.push('No door route at app/devdoor/enter/route.ts. Run "npx devdoor init" to add it, or check where you mounted createDoor().');
+    } else {
+      const routeSrc = readFileSync(join(cwd, route), "utf8");
+      if (routeSrc.includes("pass your Auth.js adapter in this file")) {
+        problems.push(`${route} still has the placeholder adapter. Pass the same Auth.js adapter your auth config uses (see the TODO in that file).`);
+      }
+      if (deps["next-auth"]) checkAuthjs(cwd, routeSrc, problems, notes);
     }
     const devScript = String(pkg?.scripts?.dev ?? "");
     if (devScript.includes("next dev") && !/(-H|--hostname)\s+(localhost|127\.0\.0\.1)/.test(devScript)) {
       notes.push('"next dev" listens on every network interface by default. To keep the dev server on this machine only, use "next dev -H localhost".');
     }
   }
+  checkVersions(cwd, notes);
+  checkPersonas(cwd, notes);
+  for (const f of [".env", ".env.local", ".env.development", ".env.development.local"]) {
+    const p = join(cwd, f);
+    if (existsSync(p) && /^\s*(export\s+)?NODE_ENV\s*=\s*["']?production/m.test(readFileSync(p, "utf8"))) {
+      notes.push(`${f} sets NODE_ENV=production, so the door stays shut. It only opens when NODE_ENV is development or test.`);
+    }
+  }
+  const hosted = HOSTED_ENV_VARS.filter((v) => process.env[v]);
+  if (hosted.length) notes.push(`${hosted.join(", ")} is set in this shell, which looks like a hosting platform. The door refuses to open while it is set.`);
   return { problems, notes };
+}
+
+/** The installed version of a package, read from node_modules. Never touches the network. */
+function installedVersion(cwd: string, name: string): string | null {
+  try {
+    return String(JSON.parse(readFileSync(join(cwd, "node_modules", name, "package.json"), "utf8")).version);
+  } catch {
+    return null;
+  }
+}
+
+/** The versions devdoor's CI tests. Anything else gets a warning, not an error. */
+export const TESTED_RANGES = {
+  node: "20 or later",
+  next: "15.5 to 16.x",
+  "next-auth": "5.0.0-beta.25 to 5.0.0-beta.32",
+} as const;
+
+export function isTestedVersion(name: "node" | "next" | "next-auth", version: string): boolean {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(version);
+  if (!m) return false;
+  const [major, minor] = [Number(m[1]), Number(m[2])];
+  const pre = m[4];
+  if (name === "node") return major >= 20;
+  if (name === "next") return !pre && ((major === 15 && minor >= 5) || major === 16);
+  const beta = /^beta\.(\d+)$/.exec(pre ?? "");
+  return major === 5 && minor === 0 && Number(m[3]) === 0 && !!beta && Number(beta[1]) >= 25 && Number(beta[1]) <= 32;
+}
+
+function checkVersions(cwd: string, notes: string[]): void {
+  const found: Array<["node" | "next" | "next-auth", string | null]> = [
+    ["node", process.versions.node],
+    ["next", installedVersion(cwd, "next")],
+    ["next-auth", installedVersion(cwd, "next-auth")],
+  ];
+  for (const [name, version] of found) {
+    if (version && !isTestedVersion(name, version)) {
+      notes.push(
+        `${name} ${version} is outside the versions devdoor is tested with (${TESTED_RANGES[name]}). It may still work; this isn't a security problem, just untested.`,
+      );
+    }
+  }
+}
+
+const RESERVED_EMAIL = /@([a-z0-9-]+\.)*(test|example|invalid|localhost)$|@(example\.(com|org|net))$/i;
+
+function checkPersonas(cwd: string, notes: string[]): void {
+  const config = ["devdoor.config.ts", "devdoor.config.js", "devdoor.config.mjs", "src/devdoor.config.ts"].find((f) => existsSync(join(cwd, f)));
+  if (!config) return;
+  const emails = [...readFileSync(join(cwd, config), "utf8").matchAll(/email\s*:\s*["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
+  const real = emails.filter((e) => !RESERVED_EMAIL.test(e));
+  if (real.length) {
+    notes.push(
+      `${config} uses ${real.join(", ")}. Make sure these are test users in your dev database, not real people: with database sessions devdoor signs in as whoever has that email. Reserved test domains such as devdoor.test can never belong to anyone.`,
+    );
+  }
+}
+
+function checkAuthjs(cwd: string, routeSrc: string, problems: string[], notes: string[]): void {
+  const found = detect(cwd);
+  if (typeof found === "string" || !found.authFile) return;
+  const authSrc = readFileSync(join(cwd, found.authFile), "utf8");
+  const routeDb = /strategy\s*:\s*["']database["']/.test(routeSrc);
+  const routeJwt = /strategy\s*:\s*["']jwt["']/.test(routeSrc);
+  // Only compare when both files name one strategy outright; a strategy chosen at runtime can't be checked here.
+  const routeStrategy = routeDb !== routeJwt ? (routeDb ? "database" : "jwt") : null;
+  const literal = /strategy\s*:\s*["'](jwt|database)["']/.test(authSrc);
+  notes.push(`Auth.js session strategy: ${found.strategy} (${literal ? "read from" : "best guess from"} ${found.authFile}).`);
+  if (literal && routeStrategy && routeStrategy !== found.strategy) {
+    problems.push(
+      `${found.authFile} looks like it uses ${found.strategy} sessions, but the door route makes ${routeStrategy} sessions. Auth.js won't accept them; make the route match.`,
+    );
+  }
+  const callbacks = /callbacks\s*:/.test(authSrc);
+  if (callbacks && /\bsignIn\s*[(:]/.test(authSrc)) {
+    notes.push(`${found.authFile} has a signIn callback. devdoor doesn't run it, so any checks or side effects there are skipped for test users.`);
+  }
+  if (found.strategy === "jwt" && callbacks && /\bjwt\s*[(:]/.test(authSrc) && !/\btoken\s*:/.test(routeSrc)) {
+    notes.push(
+      `${found.authFile} has a jwt callback. Claims it adds at sign-in (such as a role or user id) won't be in devdoor's session unless you pass the token option in the door route. See "How the session works" in the README.`,
+    );
+  }
 }
 
 async function state(flags: Flags, cwd: string): Promise<void> {
@@ -234,10 +335,13 @@ export async function main(): Promise<void> {
       return state(flags, cwd);
     case "doctor": {
       const { problems, notes } = doctor(cwd);
-      for (const n of notes) console.log(`note: ${n}`);
-      for (const p of problems) console.log(`problem: ${p}`);
-      if (problems.length) process.exit(1);
-      console.log("ok: secrets and saved sessions stay out of git");
+      for (const n of notes) console.log(`warning: ${n}`);
+      for (const p of problems) console.log(`error: ${p}`);
+      if (problems.length) {
+        console.log(`${problems.length} error${problems.length === 1 ? "" : "s"} to fix before the door will work safely.`);
+        process.exit(1);
+      }
+      console.log(notes.length ? "ok: no errors (warnings above are worth a look)" : "ok: no errors or warnings");
       return;
     }
     case undefined:

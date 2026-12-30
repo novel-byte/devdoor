@@ -96,7 +96,12 @@ After 10 bad tickets in a minute, the door shuts for a minute, even for good one
 
 **What it doesn't protect against.** `next dev` listens on every network interface by default. Checks 4 and 5 rely on headers, which a determined attacker on your network can forge, so the real lock is the ticket: they would also need a fresh, unused ticket signed with your `DEVDOOR_SECRET`. Keep that secret in `.env.local`, and run `next dev -H localhost` if you don't need other devices to reach your dev server. Anyone who can already run commands on your machine can mint tickets; devdoor doesn't try to stop that. Saved storage-state files from `devdoor state` are bearer tokens: they go to `.devdoor/` with `0600` permissions, and `.devdoor/` belongs in `.gitignore`.
 
-`devdoor doctor` checks that the secret and saved sessions stay out of git, that `DEVDOOR_*` isn't in a committed env file, that `AUTH_SECRET` is set, and that the route exists.
+`devdoor doctor` checks your setup without going online. It reports **errors**, which stop the door from working or would leak a secret, and **warnings**, which are worth a look but don't block anything:
+
+- Errors: no or short `DEVDOOR_SECRET`; `DEVDOOR_*` in a committed env file; `.env.local` or `.devdoor/` not in `.gitignore`; no `AUTH_SECRET`; the database route still has its placeholder adapter; the route makes a different kind of session (JWT or database) than your Auth.js config.
+- Warnings: Node.js, Next.js or next-auth outside the tested versions (untested, not insecure); the session strategy it found; test-user emails that aren't on a reserved test domain such as `devdoor.test`; `signIn` or `jwt` callbacks devdoor won't run; `NODE_ENV=production` in an env file; a hosting variable in your shell; `next dev` listening on every network interface; no door route; `DEVDOOR_ENABLE` not set.
+
+It exits with code 1 when there are errors, and never prints secret values.
 
 ## How the session works
 
@@ -142,7 +147,7 @@ devdoor init [--no-scaffold]                  Set up secrets, .gitignore, the ro
 devdoor url --as <persona> [--to /path]       Print a one-time sign-in link
             [--base http://localhost:3000] [--path /devdoor/enter] [--ttl 60]
 devdoor state --as <persona> [-o file]        Sign in with Playwright and save storage state
-devdoor doctor                                Check secrets and saved sessions stay out of git
+devdoor doctor                                Check the setup: errors and warnings, offline
 ```
 
 `DEVDOOR_BASE_URL` and `DEVDOOR_PATH` in `.env.local` change the defaults.
