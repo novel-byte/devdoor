@@ -79,6 +79,12 @@ jobs:
         run: |
           npm ci
           npm install --no-save next@${{ matrix.next }} next-auth@${{ matrix.next-auth }}
+      - name: Auth.js contract tests against the @auth/core this next-auth uses
+        run: |
+          core=$(node -p 'require("./examples/next-authjs/node_modules/@auth/core/package.json").version')
+          echo "@auth/core $core"
+          npm install --no-save "@auth/core@$core"
+          npx vitest run test/authjs-contract.test.ts
       - name: End-to-end checks
         working-directory: examples/next-authjs
         run: ./scripts/e2e.sh
