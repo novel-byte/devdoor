@@ -24,8 +24,6 @@ Installing a package is the user's decision. Name it and ask before you install.
 
 ## 2. Set up devdoor (JavaScript or TypeScript apps)
 
-If devdoor isn't on npm yet, install it from the git repository the user points you to.
-
 ```bash
 npm install -D devdoor
 npx devdoor init
