@@ -2,9 +2,11 @@
 
 All notable changes to devdoor. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [semantic versioning](https://semver.org) (see `docs/releasing.md` for what that means below 1.0).
 
-devdoor hasn't been published to npm yet. The version in `package.json` (0.3.0) was only ever used inside the repository; the first npm release is planned as 0.1.0 and will carry everything below.
+0.1.0 is the first npm release. Earlier version numbers in `package.json` (up to 0.3.0) were only ever used inside the repository.
 
 ## Unreleased
+
+## 0.1.0 - 2026-12-30
 
 ### Added
 

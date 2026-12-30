@@ -32,10 +32,8 @@ Coding agents now refuse to type passwords, even for test accounts on localhost,
 
 ## Quick start (Next.js + Auth.js)
 
-devdoor isn't published to npm yet. Until it is, install it from this repository.
-
 ```bash
-npm install -D github:novel-byte/devdoor
+npm install -D devdoor
 npx devdoor init
 ```
 
@@ -177,7 +175,7 @@ CI also runs those checks on each supported Next.js and Auth.js pairing. `script
 
 ## Not yet
 
-Supabase and other adapters, an MCP server wrapper, and publishing to npm. Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Supabase and other adapters, and an MCP server wrapper. Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
