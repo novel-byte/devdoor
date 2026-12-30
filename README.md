@@ -68,19 +68,72 @@ Then copy `skills/dev-signin` into your agent's skills folder (for Claude Code, 
 
 A full working app is in [`examples/next-authjs`](examples/next-authjs): GitHub-only sign-in, so there's no password form at all. Its [before-and-after demo](examples/next-authjs/DEMO.md) shows an agent stuck at the login wall without devdoor, then finding a bug on a signed-in page with it.
 
-## How it stays safe
+## Supported setups
+
+| | Supported | Tested in CI |
+| --- | --- | --- |
+| Auth.js | `next-auth` 5.0.0-beta.25 to beta.32 | beta.25, beta.29, beta.32 |
+| Next.js | 15 and 16, App Router, Node.js runtime | 15.5 and 16.5 |
+| Session strategy | JWT (the Auth.js default) and database | both, on every version |
+| Node.js | 20 and newer | 20 and 22 |
+| Your own session code | the `custom()` adapter | unit tests |
+
+Not supported yet: `next-auth` v4, the Pages Router, the Edge runtime for the door route (it needs `node:crypto`), Supabase, and other languages. For Laravel, Better Auth and Clerk, use their own tools; the [dev-signin skill](skills/dev-signin/SKILL.md) points agents to them.
+
+## Security
 
 The door is for your own machine. It answers a plain `404` unless every one of these holds:
 
 1. The app isn't in production mode (`NODE_ENV !== "production"`), so `next build && next start` keeps it shut.
-2. `DEVDOOR_ENABLE=1` is set, and `DEVDOOR_SECRET` is at least 32 characters.
-3. The request's URL and `Host` header are `localhost`, `127.0.0.1`, `[::1]` or a `*.localhost` name.
-4. The ticket's HMAC-SHA256 signature matches, it's under 60 seconds old (300 at most), and it hasn't been used before.
-5. The persona exists, and the redirect target is a same-site path.
+2. No hosting platform's environment variable is set (such as `VERCEL`, `NETLIFY`, `RENDER`, `FLY_APP_NAME`, `RAILWAY_ENVIRONMENT`, `K_SERVICE`, `AWS_LAMBDA_FUNCTION_NAME`), so a deployment run in development mode stays shut too.
+3. `DEVDOOR_ENABLE=1` is set, and `DEVDOOR_SECRET` is at least 32 characters.
+4. The request's URL and `Host` header are `localhost`, `127.0.0.1`, `[::1]` or a `*.localhost` name.
+5. No sign of another address or a proxy: `x-forwarded-for` (which Next.js dev fills with the caller's address) is loopback only, `x-forwarded-host` is a local name, and there's no `Forwarded`, `X-Real-IP` or `CF-Connecting-IP` from elsewhere. This turns away tunnels such as ngrok and plain requests from other devices on your network.
+6. The ticket's HMAC-SHA256 signature matches, it's under 60 seconds old (300 at most), and it hasn't been used before.
+7. The persona exists, and the redirect target is a same-site path.
 
-The ticket is the real lock. Next.js route handlers can't reliably see the caller's IP address, so devdoor doesn't claim a loopback check; if you run `next dev` on `0.0.0.0`, a device on your network would still need a valid, fresh ticket signed with your secret.
+After 10 bad tickets in a minute, the door shuts for a minute, even for good ones.
 
-`devdoor doctor` checks that the secret and saved sessions stay out of git and that `DEVDOOR_*` isn't in a committed env file. Saved storage-state files are bearer tokens: they go to `.devdoor/` with `0600` permissions.
+**What it doesn't protect against.** `next dev` listens on every network interface by default. Checks 4 and 5 rely on headers, which a determined attacker on your network can forge, so the real lock is the ticket: they would also need a fresh, unused ticket signed with your `DEVDOOR_SECRET`. Keep that secret in `.env.local`, and run `next dev -H localhost` if you don't need other devices to reach your dev server. Anyone who can already run commands on your machine can mint tickets; devdoor doesn't try to stop that. Saved storage-state files from `devdoor state` are bearer tokens: they go to `.devdoor/` with `0600` permissions, and `.devdoor/` belongs in `.gitignore`.
+
+`devdoor doctor` checks that the secret and saved sessions stay out of git, that `DEVDOOR_*` isn't in a committed env file, that `AUTH_SECRET` is set, and that the route exists.
+
+## How the session works
+
+devdoor makes a real session through Auth.js, not a bypass. With JWT sessions it encodes the session cookie with Auth.js's own `encode` and your `AUTH_SECRET`. With database sessions it finds or creates the user and writes a session row through your Auth.js adapter. Your protected pages and `auth()` calls then treat it like any other signed-in user.
+
+**The callback caveat.** No real sign-in happens, so Auth.js's `signIn` callback, the `jwt` callback's first-sign-in run (when `user` and `account` are set) and sign-in `events` don't run. If your app adds data at sign-in, such as a role or a database id, add it to the persona's token:
+
+```ts
+authjs({
+  strategy: "jwt",
+  secret: process.env.AUTH_SECRET!,
+  encode,
+  token: (persona) => ({ sub: persona.id as string, email: persona.email, name: persona.name, role: persona.role }),
+});
+```
+
+**Session length.** Sessions last one day by default. Set `maxAge` (seconds) on the adapter, or on a single persona such as `{ email: "...", maxAge: 300 }`. Two Auth.js behaviours apply: it accepts a JWT up to 15 seconds past its expiry to allow for clock differences, and it extends a database session each time it's used, by your Auth.js `session.maxAge`. So a persona's `maxAge` sets how long an unused session lasts.
+
+## When something's wrong
+
+The door always answers a bare `404` to the browser, but in development it prints the reason and the fix on the dev server's console:
+
+```text
+[devdoor] 404 (not-enabled): DEVDOOR_ENABLE isn't "1". Add DEVDOOR_ENABLE=1 to .env.local (npx devdoor init does it) and restart the dev server.
+```
+
+| Reason | Fix |
+| --- | --- |
+| `not-enabled`, `no-secret` | Run `npx devdoor init` and restart the dev server |
+| `production`, `hosted` | Expected: the door only opens in local development |
+| `host`, `forwarded` | Open the link on the machine running the dev server, not through a tunnel |
+| `ticket-expired`, `ticket-used` | Get a new link; each works once, for 60 seconds |
+| `ticket-invalid` | Run the CLI in the same project folder as the dev server |
+| `persona` | Add the persona to `devdoor.config.ts` |
+| `locked` | Wait a minute after a run of bad tickets |
+
+If the ticket is valid but the session can't be made, for example because `AUTH_SECRET` is missing, the door answers `500` with the reason. `devdoor url` also warns when `DEVDOOR_ENABLE` isn't set.
 
 ## CLI
 
@@ -101,7 +154,7 @@ npm test                                      # unit tests: tickets, every guard
 cd examples/next-authjs && npm ci && ./scripts/e2e.sh
 ```
 
-`scripts/scaffold-check.sh` deletes the example's route and test users, runs `devdoor init`, and signs in with what it generated. `e2e.sh` runs the example three times: `next dev` with JWT sessions, `next dev` with database sessions, and a production build, where the door must stay shut. `WITH_BROWSER=1` adds a Playwright test in a real browser; CI runs all of it.
+CI also runs those checks on each supported Next.js and Auth.js pairing. `scripts/scaffold-check.sh` deletes the example's route and test users, runs `devdoor init`, and signs in with what it generated. `e2e.sh` runs the example three times: `next dev` with JWT sessions, `next dev` with database sessions, and a production build, where the door must stay shut. `WITH_BROWSER=1` adds a Playwright test in a real browser; CI runs all of it.
 
 ## Not yet
 

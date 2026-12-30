@@ -60,6 +60,30 @@ if (EXPECT === "open") {
     assert.match(await page.text(), /Total: \$(<!-- -->)?125/);
   });
 
+  test("a session ends when its maxAge runs out", { skip: process.env.SKIP_EXPIRY === "1" }, async () => {
+    // One short session to show it works, and a second one left unused until it expires.
+    // (Auth.js extends a database session each time it's used, so the second stays untouched.)
+    const used = await fetch(doorUrl("brief"), { redirect: "manual" });
+    assert.equal(used.status, 303);
+    const fresh = await fetch(`${BASE}/dashboard`, { headers: { cookie: cookieHeader(used) }, redirect: "manual" });
+    assert.equal(fresh.status, 200);
+
+    const idle = await fetch(doorUrl("brief"), { redirect: "manual" });
+    assert.equal(idle.status, 303);
+    // maxAge is 3 seconds; Auth.js accepts JWTs up to 15 seconds past expiry for clock differences.
+    await new Promise((r) => setTimeout(r, 19_500));
+    const stale = await fetch(`${BASE}/dashboard`, { headers: { cookie: cookieHeader(idle) }, redirect: "manual" });
+    assert.ok([302, 303, 307, 308].includes(stale.status), `expected a redirect after expiry, got ${stale.status}`);
+  });
+
+  test("a request that came through a proxy or from another address gets a 404", async () => {
+    for (const headers of [{ "x-forwarded-for": "203.0.113.9" }, { "x-forwarded-host": "abc.example.app" }]) {
+      const res = await fetch(doorUrl(), { headers, redirect: "manual" });
+      assert.equal(res.status, 404);
+      assert.equal(res.headers.getSetCookie().length, 0);
+    }
+  });
+
   test("an unknown persona and a forged ticket get a plain 404", async () => {
     const res = await fetch(doorUrl("root"), { redirect: "manual" });
     assert.equal(res.status, 404);

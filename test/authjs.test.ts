@@ -68,3 +68,33 @@ describe("Auth.js adapter, database strategy", () => {
     await expect(adapter.createSession({ persona: "admin", profile, request: new Request("http://localhost:3000/x") })).rejects.toThrow(/no user/);
   });
 });
+
+describe("Auth.js adapter, expiry and errors", () => {
+  it("uses a persona's own maxAge for the cookie and the token", async () => {
+    const adapter = authjs({ strategy: "jwt", secret: AUTH_SECRET, encode });
+    const { cookies } = await adapter.createSession({
+      persona: "brief",
+      profile: { email: "brief@devdoor.test", maxAge: 5 },
+      request: new Request("http://localhost:3000/x"),
+    });
+    expect(cookies[0].maxAge).toBe(5);
+    const token = await decode({ token: cookies[0].value, secret: AUTH_SECRET, salt: cookies[0].name });
+    const exp = token?.exp as number;
+    expect(exp - Math.floor(Date.now() / 1000)).toBeLessThanOrEqual(5);
+  });
+
+  it("gives a clear error when AUTH_SECRET is missing", async () => {
+    const adapter = authjs({ strategy: "jwt", secret: undefined as unknown as string, encode });
+    await expect(
+      adapter.createSession({ persona: "admin", profile, request: new Request("http://localhost:3000/x") }),
+    ).rejects.toThrow(/AUTH_SECRET is missing/);
+  });
+
+  it("gives a clear error when the database adapter is missing", async () => {
+    const adapter = authjs({ strategy: "database", adapter: undefined as never });
+    await expect(
+      adapter.createSession({ persona: "admin", profile, request: new Request("http://localhost:3000/x") }),
+    ).rejects.toThrow(/same Auth.js adapter/);
+  });
+});
+

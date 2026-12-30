@@ -59,7 +59,11 @@ npx devdoor state --as admin       # writes .devdoor/admin.json, which is gitign
 
 - Check signed-out behaviour in a separate browser context or a private window. Never clear cookies in the context that holds the signed-in session.
 - To switch users, get a new link for the other persona.
-- A 404 from the door means a guard refused it. Check in this order: the dev server isn't running in production mode, `DEVDOOR_ENABLE=1` is in `.env.local`, the host is localhost, the link is fresh and unused, and the persona exists. Don't try to get around a guard.
+- A 404 from the door means a guard refused it. The dev server's console prints the reason and the fix (lines starting with `[devdoor]`); read it first. Otherwise check in this order: the dev server isn't running in production mode, `DEVDOOR_ENABLE=1` is in `.env.local`, the host is localhost, the link is fresh and unused, and the persona exists. Don't try to get around a guard.
+
+- A 500 from the door means the ticket was fine but the session couldn't be made, often because `AUTH_SECRET` is missing. The response says why.
+- If a page expects data the app adds at sign-in, such as a role, and it's missing, the app's Auth.js `signIn` or first-sign-in `jwt` callback didn't run, because devdoor makes the session directly. Add that data to the persona's token with the adapter's `token` option; see the devdoor README.
+- Don't open the link through a tunnel such as ngrok, or from another device: the door refuses requests that come through a proxy or from another address.
 
 ## Never
 

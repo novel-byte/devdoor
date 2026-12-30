@@ -2,6 +2,8 @@
 export interface Persona {
   email: string;
   name?: string;
+  /** Session length in seconds for this persona, overriding the adapter's maxAge. */
+  maxAge?: number;
   /** Anything your adapter needs to find or create the user, such as a role. */
   [key: string]: unknown;
 }
@@ -46,15 +48,21 @@ export interface DoorOptions {
   allowedHosts?: string[];
   /** Read from process.env.DEVDOOR_SECRET when left out. */
   secret?: string;
-  /** Called with the reason a request was refused. The response is a 404 either way. */
+  /**
+   * Called with the reason a request was refused. The response is a 404 either way.
+   * Without it, devdoor prints the reason and a fix to the server console in development.
+   */
   onRefuse?: (reason: RefuseReason) => void;
 }
 
 export type RefuseReason =
   | "production"
+  | "hosted"
   | "not-enabled"
   | "no-secret"
   | "host"
+  | "forwarded"
+  | "locked"
   | "method"
   | "ticket-missing"
   | "ticket-invalid"

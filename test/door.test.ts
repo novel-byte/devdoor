@@ -17,6 +17,12 @@ function req(ticket: string | null, host = "localhost:3000", method = "GET") {
   return new Request(url, { method, headers: { host } });
 }
 
+function withHeaders(r: Request, extra: Record<string, string>): Request {
+  const headers = new Headers(r.headers);
+  for (const [k, v] of Object.entries(extra)) headers.set(k, v);
+  return new Request(r.url, { method: r.method, headers });
+}
+
 let saved: NodeJS.ProcessEnv;
 beforeEach(() => {
   saved = { ...process.env };
@@ -55,6 +61,13 @@ describe("the door", () => {
     ["persona", () => {}, () => req(mintTicket({ persona: "__proto__" }, SECRET))],
     ["redirect", () => {}, () => req(mintTicket({ persona: "admin", to: "//evil.example" }, SECRET))],
     ["redirect", () => {}, () => req(mintTicket({ persona: "admin", to: "https://evil.example" }, SECRET))],
+    ["hosted", () => (process.env.VERCEL = "1"), () => req(mintTicket({ persona: "admin" }, SECRET))],
+    ["hosted", () => (process.env.RENDER = "true"), () => req(mintTicket({ persona: "admin" }, SECRET))],
+    ["forwarded", () => {}, () => withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), { "x-forwarded-for": "192.168.1.20" })],
+    ["forwarded", () => {}, () => withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), { "x-forwarded-for": "203.0.113.9, 127.0.0.1" })],
+    ["forwarded", () => {}, () => withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), { "x-forwarded-host": "abc.ngrok.app" })],
+    ["forwarded", () => {}, () => withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), { forwarded: "for=203.0.113.9" })],
+    ["forwarded", () => {}, () => withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), { "cf-connecting-ip": "203.0.113.9" })],
   ];
 
   for (const [reason, setup, build] of refusals) {
@@ -78,6 +91,51 @@ describe("the door", () => {
     expect((await door(req(t))).status).toBe(303);
     expect((await door(req(t))).status).toBe(404);
     expect(seen).toEqual(["ticket-used"]);
+  });
+
+  it("accepts the loopback x-forwarded-for that Next.js dev adds", async () => {
+    const { door } = makeDoor();
+    const r = withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), {
+      "x-forwarded-for": "127.0.0.1",
+      "x-forwarded-host": "localhost:3000",
+      "x-forwarded-proto": "http",
+    });
+    expect((await door(r)).status).toBe(303);
+    const v6 = withHeaders(req(mintTicket({ persona: "admin" }, SECRET)), { "x-forwarded-for": "::1" });
+    expect((await door(v6)).status).toBe(303);
+  });
+
+  it("explains refusals on the server console in development", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const door = createDoor({ personas, adapter: custom(async () => ({ cookies: [] })) });
+    delete process.env.DEVDOOR_ENABLE;
+    await door(req(mintTicket({ persona: "admin" }, SECRET)));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("DEVDOOR_ENABLE=1"));
+    warn.mockRestore();
+  });
+
+  it("says nothing on the console in production", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const door = createDoor({ personas, adapter: custom(async () => ({ cookies: [] })) });
+    process.env.NODE_ENV = "production";
+    await door(req(mintTicket({ persona: "admin" }, SECRET)));
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("turns an adapter error into a clear 500 for the developer", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const door = createDoor({
+      personas,
+      adapter: custom(async () => {
+        throw new Error("AUTH_SECRET is missing");
+      }),
+    });
+    const res = await door(req(mintTicket({ persona: "admin" }, SECRET)));
+    expect(res.status).toBe(500);
+    expect(await res.text()).toContain("AUTH_SECRET is missing");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    error.mockRestore();
   });
 
   it("answers on 127.0.0.1 and *.localhost", async () => {

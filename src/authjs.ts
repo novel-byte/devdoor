@@ -78,9 +78,17 @@ export function authjs(options: AuthjsOptions): DoorAdapter {
     name: `authjs-${options.strategy}`,
     async createSession({ persona, profile, request }: SessionRequest) {
       const { name, secure } = cookieNameFor(request, options.cookieName);
-      const cookie = { name, httpOnly: true, secure, sameSite: "lax" as const, path: "/", maxAge };
+      const life = typeof profile.maxAge === "number" && profile.maxAge > 0 ? profile.maxAge : maxAge;
+      const cookie = { name, httpOnly: true, secure, sameSite: "lax" as const, path: "/", maxAge: life };
 
       if (options.strategy === "jwt") {
+        const secrets = Array.isArray(options.secret) ? options.secret : [options.secret];
+        if (!secrets.length || secrets.some((x) => typeof x !== "string" || x.length === 0)) {
+          throw new Error("AUTH_SECRET is missing. Set it in .env.local the way Auth.js asks (npx auth secret), then restart the dev server.");
+        }
+        if (typeof options.encode !== "function") {
+          throw new Error('pass Auth.js\'s encode: import { encode } from "next-auth/jwt".');
+        }
         const claims = options.token
           ? await options.token(profile, persona)
           : {
@@ -88,11 +96,14 @@ export function authjs(options: AuthjsOptions): DoorAdapter {
               name: profile.name ?? persona,
               email: profile.email,
             };
-        const value = await options.encode({ token: claims, secret: options.secret, salt: name, maxAge });
+        const value = await options.encode({ token: claims, secret: options.secret, salt: name, maxAge: life });
         return { cookies: [{ ...cookie, value }] };
       }
 
       const db = options.adapter;
+      if (!db || typeof db.getUserByEmail !== "function" || typeof db.createSession !== "function") {
+        throw new Error("the database strategy needs the same Auth.js adapter you pass to NextAuth({ adapter }).");
+      }
       let user = await db.getUserByEmail(profile.email);
       if (!user) {
         if (options.createMissingUsers === false || !db.createUser) {
@@ -106,7 +117,7 @@ export function authjs(options: AuthjsOptions): DoorAdapter {
         });
       }
       const sessionToken = randomUUID();
-      await db.createSession({ sessionToken, userId: user.id, expires: new Date(Date.now() + maxAge * 1000) });
+      await db.createSession({ sessionToken, userId: user.id, expires: new Date(Date.now() + life * 1000) });
       return { cookies: [{ ...cookie, value: sessionToken }] };
     },
   };
