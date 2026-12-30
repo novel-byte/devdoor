@@ -42,6 +42,18 @@ jobs:
         working-directory: examples/next-authjs
         run: ./scripts/scaffold-check.sh
 
+  # What an npm user installs: the packed tarball in a fresh app outside the repo.
+  packed-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: ./scripts/pack-smoke.sh
+
   # The Next.js and Auth.js versions devdoor supports, each run through the same
   # end-to-end checks (JWT sessions, database sessions, production build).
   compatibility:
