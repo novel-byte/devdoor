@@ -1,0 +1,45 @@
+# Dependency updates, kept quiet on purpose: once a month, grouped, and never
+# merged automatically. Security updates still arrive as soon as GitHub knows
+# about a vulnerability, separately from this schedule.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      # Auth.js is what devdoor's sessions must match, so it gets its own pull
+      # request and a human review against the compatibility matrix.
+      authjs:
+        patterns: ["@auth/*", "next-auth"]
+      tooling:
+        patterns: ["*"]
+        exclude-patterns: ["@auth/*", "next-auth"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /examples/next-authjs
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      # Next.js and Auth.js decide the supported range, so they are reviewed on
+      # their own and never bundled with the rest.
+      framework-and-auth:
+        patterns: ["next", "next-auth", "@auth/*", "react", "react-dom"]
+      example-tooling:
+        patterns: ["*"]
+        exclude-patterns: ["next", "next-auth", "@auth/*", "react", "react-dom"]
+        update-types: [minor, patch]
+    ignore:
+      # The example links to the local devdoor checkout.
+      - dependency-name: devdoor
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
