@@ -57,6 +57,8 @@ export interface DoorOptions {
 
 export type RefuseReason =
   | "production"
+  | "environment"
+  | "origin"
   | "hosted"
   | "not-enabled"
   | "no-secret"

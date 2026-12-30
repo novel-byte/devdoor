@@ -7,6 +7,10 @@ export const MAX_TTL_SECONDS = 300;
 export const MIN_SECRET_LENGTH = 32;
 
 export interface TicketPayload {
+  /** What the ticket is for. Always "devdoor:enter". */
+  aud: string;
+  /** The origin the ticket was made for, such as "http://localhost:3000". */
+  o: string;
   /** Persona key. */
   p: string;
   /** Path to land on after sign-in. */
@@ -19,7 +23,8 @@ export interface TicketPayload {
   n: string;
 }
 
-const PREFIX = "v1";
+const PREFIX = "v2";
+export const TICKET_AUDIENCE = "devdoor:enter";
 
 function b64url(buf: Buffer): string {
   return buf.toString("base64url");
@@ -37,14 +42,22 @@ export function assertSecret(secret: string | undefined): asserts secret is stri
   }
 }
 
+/** The scheme, host and port of a URL, such as "http://localhost:3000". */
+export function originOf(url: string): string {
+  return new URL(url).origin;
+}
+
 export function mintTicket(
-  input: { persona: string; to?: string; ttlSeconds?: number; now?: number },
+  input: { persona: string; origin: string; to?: string; ttlSeconds?: number; now?: number },
   secret: string,
 ): string {
   assertSecret(secret);
+  const origin = originOf(input.origin);
   const ttl = Math.min(input.ttlSeconds ?? DEFAULT_TTL_SECONDS, MAX_TTL_SECONDS);
   const iat = Math.floor((input.now ?? Date.now()) / 1000);
   const payload: TicketPayload = {
+    aud: TICKET_AUDIENCE,
+    o: origin,
     p: input.persona,
     to: input.to ?? "/",
     iat,
@@ -81,6 +94,8 @@ export function verifyTicket(ticket: string, secret: string, now = Date.now()): 
     return { ok: false, reason: "ticket-invalid" };
   }
   if (
+    payload.aud !== TICKET_AUDIENCE ||
+    typeof payload.o !== "string" ||
     typeof payload.p !== "string" ||
     typeof payload.to !== "string" ||
     typeof payload.iat !== "number" ||

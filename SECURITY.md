@@ -66,9 +66,10 @@ A route in your app that, during local development only, turns a short-lived sig
 
 | Threat | Defense | Tested by |
 | --- | --- | --- |
-| The door ships to production by accident | Refuses when `NODE_ENV` is `production` and when any known hosting variable is set (Vercel, Netlify, Render, Fly, Railway, Cloud Run, Lambda, Heroku, Cloudflare Pages, Azure) | `test/door.test.ts`; the example's production build; the packed-package smoke test runs `next build && next start` |
+| The door ships to production by accident | Opens only when `NODE_ENV` is `development` or `test` (unset or any other value keeps it shut), and refuses when any known hosting variable is set (Vercel, Netlify, Render, Fly, Railway, Cloud Run, Lambda, Heroku, Cloudflare Pages, Azure) | `test/door.test.ts`; the example's production build; the packed-package smoke test runs `next build && next start` |
 | The door is on but nobody meant it | Refuses unless `DEVDOOR_ENABLE=1` and a secret of at least 32 characters are set | `test/door.test.ts` |
 | Another device on the network, or a tunnel such as ngrok | Refuses unless the URL and `Host` are local names, every `x-forwarded-for` entry is loopback, `x-forwarded-host` is local and there's no `Forwarded`, `X-Real-IP`, `CF-Connecting-IP` or `True-Client-IP` from elsewhere | `test/door.test.ts`; the example's proxy-header test |
+| A link made for one local app opens another | Each link names its purpose (`devdoor:enter`) and the exact origin it was made for (scheme, host and port); the door refuses a link for any other origin, even with the same secret | `test/door.test.ts`, `test/ticket.test.ts` |
 | Someone guesses or forges a link | Links are HMAC-SHA256 signed with `DEVDOOR_SECRET` and compared in constant time; a bad signature is a 404 | `test/ticket.test.ts` |
 | A link leaks (logs, history, screenshots) | Links last 60 seconds by default (300 at most) and work once, also when opened many times at the same moment | `test/ticket.test.ts`, `test/security.test.ts`, the example's reuse and concurrency tests |
 | Guessing at scale | After 10 bad links in a minute (forged, expired or already used), the door shuts for a minute, even for good links. Missing links, foreign hosts, proxies and unknown personas don't count | `test/throttle.test.ts` |

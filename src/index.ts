@@ -12,6 +12,8 @@ export {
 export {
   mintTicket,
   verifyTicket,
+  originOf,
+  TICKET_AUDIENCE,
   NonceStore,
   DEFAULT_TTL_SECONDS,
   MAX_TTL_SECONDS,

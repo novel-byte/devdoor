@@ -10,7 +10,7 @@ import type { RefuseReason } from "../src/types";
 const SECRET = "s".repeat(24) + "SECRETVALUE12345";
 const AUTH_SECRET = "auth-secret-should-never-leak-0123456789";
 const personas = { admin: { email: "admin@devdoor.test" } };
-const ticket = (persona = "admin", secret = SECRET) => mintTicket({ persona, to: "/dashboard" }, secret);
+const ticket = (persona = "admin", secret = SECRET, origin = "http://localhost:3000") => mintTicket({ origin, persona, to: "/dashboard" }, secret);
 
 function req(t: string, host = "localhost:3000", headers: Record<string, string> = {}) {
   return new Request(`http://${host}/devdoor/enter?t=${t}`, { headers: { host, ...headers } });
@@ -94,12 +94,12 @@ describe("secret leakage", () => {
     expect(logged).not.toContain(SECRET);
     expect(logged).not.toContain(AUTH_SECRET);
     expect(logged).not.toContain(used);
-    expect(logged).not.toContain("v1.");
+    expect(logged).not.toContain("v2.");
   });
 
   it("has hints that mention no secret for every refusal reason", () => {
     const reasons: RefuseReason[] = [
-      "production", "hosted", "not-enabled", "no-secret", "host", "forwarded", "locked", "method",
+      "production", "environment", "origin", "hosted", "not-enabled", "no-secret", "host", "forwarded", "locked", "method",
       "ticket-missing", "ticket-invalid", "ticket-expired", "ticket-used", "persona", "redirect",
     ];
     for (const r of reasons) {
@@ -133,7 +133,7 @@ describe("IPv4 and IPv6 addresses", () => {
   const door = () => createDoor({ personas, adapter: custom(async () => ({ cookies: [] })), onRefuse: () => {} });
 
   it("answers on IPv6 loopback", async () => {
-    expect((await door()(req(ticket(), "[::1]:3000"))).status).toBe(303);
+    expect((await door()(req(ticket("admin", SECRET, "http://[::1]:3000"), "[::1]:3000"))).status).toBe(303);
   });
 
   it("accepts loopback callers in x-forwarded-for, in IPv4, IPv6 and IPv4-mapped forms", async () => {
