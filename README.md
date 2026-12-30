@@ -147,7 +147,7 @@ The door always answers a bare `404` to the browser, but in development it print
 | `persona` | Add the persona to `devdoor.config.ts` |
 | `locked` | Wait a minute after a run of bad tickets |
 
-If the ticket is valid but the session can't be made, for example because `AUTH_SECRET` is missing, the door answers `500` with the reason. `devdoor url` also warns when `DEVDOOR_ENABLE` isn't set.
+If the ticket is valid but the session can't be made, for example because `AUTH_SECRET` is missing, the door answers `500` with the reason, with secret values and connection-string passwords taken out. `devdoor url` also warns when `DEVDOOR_ENABLE` isn't set.
 
 ## CLI
 
