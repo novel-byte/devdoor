@@ -49,7 +49,7 @@ No P0 issues were found: there is no path to a session without a valid, fresh, u
 | Pull request | What it did |
 | --- | --- |
 | #5 | This audit |
-| #6 | Fail closed outside `development`/`test`; links bound to purpose and origin (format v2). **Held for the owner's approval: changes the public API** |
+| #6 | Fail closed outside `development`/`test`; links bound to purpose and origin (format v2). Changes the public API; merged with the owner's approval |
 | #7, #13 | Dependabot (monthly, grouped, no automerge), CodeQL, monthly scheduled CI, actions pinned to commits, read-only CI permissions |
 | #8 | Weekly canary lane (latest and canary Next.js, newest next-auth beta) with one self-closing issue |
 | #12 | Packed-package smoke test in a fresh app outside the repo |
@@ -61,7 +61,7 @@ No P0 issues were found: there is no path to a session without a valid, fresh, u
 
 ### Verified
 
-- Unit tests: 90 on `main` (96 with #6), including 10 Auth.js contract tests and 10 security regression tests.
+- Unit tests: 96, including 10 Auth.js contract tests and 10 security regression tests.
 - CI on every pull request: unit tests, real-browser test, one-command setup, packed-package smoke test, and end-to-end checks (dev JWT, dev database, production) on Next.js 15.5.31 with next-auth beta.25 (Node 20), beta.29 and beta.32, and Next.js 16.5.3 with beta.32. Contract tests ran against @auth/core 0.37.2, 0.40.0 and 0.41.3.
 - Canary: passed against Next.js 16.6.0-canary.40 and the latest Next.js with next-auth beta.32.
 - `npm audit`: 0 vulnerabilities in the package (no runtime dependencies) and in the example.
@@ -74,7 +74,7 @@ No P0 issues were found: there is no path to a session without a valid, fresh, u
 
 ### Release readiness
 
-Ready for a first 0.1.0 release once #6 is decided, the repository is public, the security settings above are on, and the `npm` environment and trusted publisher are set up. No P0 issues remain.
+Ready for a first 0.1.0 release once the repository is public, the security settings above are on, and the `npm` environment and trusted publisher are set up. No P0 issues remain.
 
 ### Maintenance expectations
 
