@@ -20,8 +20,8 @@ Audit of devdoor before its first public npm release, made against the code on `
 
 | Area | Existing behavior | Evidence | Risk | Priority | Action | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Security | Environment policy is a deny-list: any `NODE_ENV` other than `production` is accepted, including unset | `environmentRefusal` | A server run without `NODE_ENV`, or with an unusual value, could open the door | P1 | Fail closed: open only when `NODE_ENV` is `development` or `test` | Open |
-| Security | Tickets aren't bound to one app: any app with the same `DEVDOOR_SECRET` accepts them | `TicketPayload` has no origin | Two local apps sharing a secret accept each other's links | P1 | Bind each ticket to the origin it was minted for, and give tickets an explicit purpose | Open |
+| Security | Environment policy is a deny-list: any `NODE_ENV` other than `production` is accepted, including unset | `environmentRefusal` | A server run without `NODE_ENV`, or with an unusual value, could open the door | P1 | Fail closed: open only when `NODE_ENV` is `development` or `test` | Fixed in #6 |
+| Security | Tickets aren't bound to one app: any app with the same `DEVDOOR_SECRET` accepts them | `TicketPayload` has no origin | Two local apps sharing a secret accept each other's links | P1 | Bind each ticket to the origin it was minted for, and give tickets an explicit purpose | Fixed in #6 |
 | Security | Single-use state is per process and lost on restart | `NonceStore` on `globalThis` | A used, unexpired link could work again after a dev-server restart within 60 seconds | P2 | Document; no persistent store for a local tool | Open |
 | Security | Next.js dev logs request URLs, including the ticket | Dev server log shows `GET /devdoor/enter?t=v1...` | A logged link is already used or expires within 60 seconds | P2 | Document | Open |
 | Security | A forged-header flood on the LAN can trip the one-minute lockout | `FailureThrottle` counts after host and proxy checks | Local denial of service for a minute; no session is created | P2 | Document as accepted | Open |

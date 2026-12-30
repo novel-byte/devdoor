@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createDoor, FailureThrottle, mintTicket } from "../src/index";
 import { custom } from "../src/custom";
 
+const ORIGIN = "http://localhost:3000";
+
 // Its own file: the door's throttle is shared per process, and this test locks it.
 const SECRET = "t".repeat(40);
 
@@ -25,11 +27,11 @@ describe("bad-ticket throttle", () => {
       adapter: custom(async () => ({ cookies: [{ name: "sid", value: "x" }] })),
       onRefuse: (r) => seen.push(r),
     });
-    const bad = mintTicket({ persona: "admin" }, "w".repeat(40));
+    const bad = mintTicket({ origin: ORIGIN, persona: "admin" }, "w".repeat(40));
     for (let i = 0; i < 10; i++) {
       await door(new Request(`http://localhost:3000/devdoor/enter?t=${bad}`, { headers: { host: "localhost:3000" } }));
     }
-    const good = mintTicket({ persona: "admin" }, SECRET);
+    const good = mintTicket({ origin: ORIGIN, persona: "admin" }, SECRET);
     const res = await door(new Request(`http://localhost:3000/devdoor/enter?t=${good}`, { headers: { host: "localhost:3000" } }));
     expect(res.status).toBe(404);
     expect(seen.at(-1)).toBe("locked");

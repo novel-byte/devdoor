@@ -4,7 +4,7 @@ A dev-only sign-in door so coding agents can test the signed-in pages of your ow
 
 ```bash
 npx devdoor url --as admin --to /dashboard
-# http://localhost:3000/devdoor/enter?t=v1.eyJw...  (works once, for 60 seconds)
+# http://localhost:3000/devdoor/enter?t=v2.eyJh...  (works once, for 60 seconds)
 ```
 
 The agent opens that link and lands on `/dashboard`, signed in as your `admin` test user, with a real session made by your own auth library.
@@ -84,12 +84,12 @@ Not supported yet: `next-auth` v4, the Pages Router, the Edge runtime for the do
 
 The door is for your own machine. It answers a plain `404` unless every one of these holds:
 
-1. The app isn't in production mode (`NODE_ENV !== "production"`), so `next build && next start` keeps it shut.
+1. `NODE_ENV` is `development` or `test`. Anything else, including production, unset or an unusual value such as `staging`, keeps it shut, so `next build && next start` never opens it.
 2. No hosting platform's environment variable is set (such as `VERCEL`, `NETLIFY`, `RENDER`, `FLY_APP_NAME`, `RAILWAY_ENVIRONMENT`, `K_SERVICE`, `AWS_LAMBDA_FUNCTION_NAME`), so a deployment run in development mode stays shut too.
 3. `DEVDOOR_ENABLE=1` is set, and `DEVDOOR_SECRET` is at least 32 characters.
 4. The request's URL and `Host` header are `localhost`, `127.0.0.1`, `[::1]` or a `*.localhost` name.
 5. No sign of another address or a proxy: `x-forwarded-for` (which Next.js dev fills with the caller's address) is loopback only, `x-forwarded-host` is a local name, and there's no `Forwarded`, `X-Real-IP` or `CF-Connecting-IP` from elsewhere. This turns away tunnels such as ngrok and plain requests from other devices on your network.
-6. The ticket's HMAC-SHA256 signature matches, it's under 60 seconds old (300 at most), and it hasn't been used before.
+6. The ticket's HMAC-SHA256 signature matches, it's under 60 seconds old (300 at most), it hasn't been used before, and it was made for this exact origin (scheme, host and port), so a link for `localhost:3000` doesn't work on another app at `localhost:4000`, even with the same secret.
 7. The persona exists, and the redirect target is a same-site path.
 
 After 10 bad tickets in a minute, the door shuts for a minute, even for good ones.
@@ -127,6 +127,8 @@ The door always answers a bare `404` to the browser, but in development it print
 | --- | --- |
 | `not-enabled`, `no-secret` | Run `npx devdoor init` and restart the dev server |
 | `production`, `hosted` | Expected: the door only opens in local development |
+| `environment` | Run the app with `next dev`; the door only opens when `NODE_ENV` is `development` or `test` |
+| `origin` | Make the link with `--base` set to the address you open, such as `http://localhost:3000` |
 | `host`, `forwarded` | Open the link on the machine running the dev server, not through a tunnel |
 | `ticket-expired`, `ticket-used` | Get a new link; each works once, for 60 seconds |
 | `ticket-invalid` | Run the CLI in the same project folder as the dev server |

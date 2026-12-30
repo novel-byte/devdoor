@@ -76,8 +76,8 @@ export function buildUrl(opts: {
   secret: string;
 }): string {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(opts.persona)) throw new Error(`persona must be letters, digits, - or _`);
-  const ticket = mintTicket({ persona: opts.persona, to: opts.to ?? "/", ttlSeconds: opts.ttl }, opts.secret);
   const url = new URL(opts.path ?? "/devdoor/enter", opts.base ?? "http://localhost:3000");
+  const ticket = mintTicket({ persona: opts.persona, origin: url.origin, to: opts.to ?? "/", ttlSeconds: opts.ttl }, opts.secret);
   url.searchParams.set("t", ticket);
   return url.toString();
 }

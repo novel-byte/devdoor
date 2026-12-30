@@ -60,6 +60,8 @@ export function forwardedRefusal(headers: Headers, allowedHosts?: string[]): boo
 }
 
 const HINTS: Partial<Record<RefuseReason, string>> = {
+  environment: "NODE_ENV isn't \"development\" or \"test\", so the door stays shut. Run the app with next dev.",
+  origin: "the link was made for a different address. Make it with --base set to the address you open, such as http://localhost:3000.",
   hosted: "a hosting platform's environment variable is set, so this looks like a deployment. The door only opens on your own machine.",
   "not-enabled": 'DEVDOOR_ENABLE isn\'t "1". Add DEVDOOR_ENABLE=1 to .env.local (npx devdoor init does it) and restart the dev server.',
   "no-secret": 'DEVDOOR_SECRET is missing or shorter than 32 characters. Run "npx devdoor init" and restart the dev server.',
@@ -132,6 +134,8 @@ export const HOSTED_ENV_VARS = [
 /** Why the door would refuse to open in this process, or null when it is switched on. */
 export function environmentRefusal(env: NodeJS.ProcessEnv = process.env, secret?: string): RefuseReason | null {
   if (env.NODE_ENV === "production") return "production";
+  // Fail closed: only the modes a local dev server or a test runner use.
+  if (env.NODE_ENV !== "development" && env.NODE_ENV !== "test") return "environment";
   if (HOSTED_ENV_VARS.some((k) => env[k])) return "hosted";
   if (env.DEVDOOR_ENABLE !== "1") return "not-enabled";
   const s = secret ?? env.DEVDOOR_SECRET;
@@ -176,6 +180,7 @@ export function createDoor(options: DoorOptions): (request: Request) => Promise<
     const checked = verifyTicket(ticket, secret);
     if (!checked.ok) return refuse(checked.reason);
     const { payload } = checked;
+    if (payload.o !== url.origin) return refuse("origin");
 
     if (!isSafeRedirect(payload.to)) return refuse("redirect");
     if (!Object.prototype.hasOwnProperty.call(options.personas, payload.p)) return refuse("persona");
