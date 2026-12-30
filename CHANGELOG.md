@@ -10,6 +10,7 @@ All notable changes to devdoor. The format follows [Keep a Changelog](https://ke
 
 - A short terminal recording near the top of the README shows the example app before and after devdoor.
 - More npm keywords, so people searching for Next.js, Auth.js and coding-agent tools find devdoor.
+- The quick start shows `npx skills add novel-byte/devdoor` for adding the skill to an agent.
 
 ## 0.1.1 - 2026-12-30
 
