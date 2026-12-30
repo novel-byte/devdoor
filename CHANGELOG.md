@@ -10,6 +10,9 @@ All notable changes to devdoor. The format follows [Keep a Changelog](https://ke
 
 ### Changed
 
+- A short terminal recording near the top of the README shows the example app before and after devdoor.
+- More npm keywords, so people searching for Next.js, Auth.js and coding-agent tools find devdoor.
+
 - The README is much shorter. The full security checks, session details, troubleshooting and test notes are now in `docs/guide.md`. It keeps a short "Why" and a pointer for Laravel, Better Auth and Clerk users.
 
 ## 0.1.0 - 2026-12-30

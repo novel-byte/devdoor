@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="496" viewBox="0 0 860 496" role="img" aria-label="Terminal recording: without devdoor the page redirects to sign-in; with devdoor a one-time link signs the agent in, the page shows Total: $125, and the link fails a second time.">
+<style>text{font:13.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;opacity:0}@keyframes l0{0%,3.13%{opacity:0}3.14%,100%{opacity:1}}.l0{animation:l0 19.1s steps(1,end) infinite}@keyframes l1{0%,7.83%{opacity:0}7.84%,100%{opacity:1}}.l1{animation:l1 19.1s steps(1,end) infinite}@keyframes l2{0%,13.58%{opacity:0}13.59%,100%{opacity:1}}.l2{animation:l2 19.1s steps(1,end) infinite}@keyframes l3{0%,15.40%{opacity:0}15.41%,100%{opacity:1}}.l3{animation:l3 19.1s steps(1,end) infinite}@keyframes l4{0%,17.23%{opacity:0}17.24%,100%{opacity:1}}.l4{animation:l4 19.1s steps(1,end) infinite}@keyframes l6{0%,24.02%{opacity:0}24.03%,100%{opacity:1}}.l6{animation:l6 19.1s steps(1,end) infinite}@keyframes l7{0%,28.72%{opacity:0}28.73%,100%{opacity:1}}.l7{animation:l7 19.1s steps(1,end) infinite}@keyframes l8{0%,34.46%{opacity:0}34.47%,100%{opacity:1}}.l8{animation:l8 19.1s steps(1,end) infinite}@keyframes l9{0%,36.29%{opacity:0}36.30%,100%{opacity:1}}.l9{animation:l9 19.1s steps(1,end) infinite}@keyframes l10{0%,42.04%{opacity:0}42.05%,100%{opacity:1}}.l10{animation:l10 19.1s steps(1,end) infinite}@keyframes l11{0%,43.86%{opacity:0}43.87%,100%{opacity:1}}.l11{animation:l11 19.1s steps(1,end) infinite}@keyframes l12{0%,45.69%{opacity:0}45.70%,100%{opacity:1}}.l12{animation:l12 19.1s steps(1,end) infinite}@keyframes l13{0%,47.52%{opacity:0}47.53%,100%{opacity:1}}.l13{animation:l13 19.1s steps(1,end) infinite}@keyframes l14{0%,53.26%{opacity:0}53.27%,100%{opacity:1}}.l14{animation:l14 19.1s steps(1,end) infinite}@keyframes l15{0%,55.09%{opacity:0}55.10%,100%{opacity:1}}.l15{animation:l15 19.1s steps(1,end) infinite}@keyframes l16{0%,56.92%{opacity:0}56.93%,100%{opacity:1}}.l16{animation:l16 19.1s steps(1,end) infinite}@keyframes l17{0%,61.62%{opacity:0}61.63%,100%{opacity:1}}.l17{animation:l17 19.1s steps(1,end) infinite}@keyframes l18{0%,67.36%{opacity:0}67.37%,100%{opacity:1}}.l18{animation:l18 19.1s steps(1,end) infinite}@keyframes l19{0%,69.19%{opacity:0}69.20%,100%{opacity:1}}.l19{animation:l19 19.1s steps(1,end) infinite}</style>
+<rect width="860" height="496" rx="10" fill="#0d1117"/>
+<circle cx="22" cy="20" r="6" fill="#ff5f56"/><circle cx="42" cy="20" r="6" fill="#ffbd2e"/><circle cx="62" cy="20" r="6" fill="#27c93f"/>
+<text x="430" y="24" fill="#6e7681" text-anchor="middle" style="opacity:1">devdoor · examples/next-authjs · next dev</text>
+<text class="l0" x="22" y="52" fill="#7ee787"># Without devdoor: the agent opens a signed-in page</text>
+<text class="l1" x="22" y="73" fill="#e6edf3">$ curl -sI localhost:3000/account</text>
+<text class="l2" x="22" y="94" fill="#9da7b3">HTTP/1.1 307 Temporary Redirect</text>
+<text class="l3" x="22" y="115" fill="#9da7b3">location: /</text>
+<text class="l4" x="22" y="136" fill="#7ee787"># Sent to the sign-in page. The agent won&#x27;t type a password, so it stops.</text>
+<text class="l6" x="22" y="178" fill="#7ee787"># With devdoor</text>
+<text class="l7" x="22" y="199" fill="#e6edf3">$ npx devdoor url --as member --to /account</text>
+<text class="l8" x="22" y="220" fill="#9da7b3">http://localhost:3000/devdoor/enter?t=v2.eyJhdWQiOiJkZXZkb29yOmVudGVy…</text>
+<text class="l9" x="22" y="241" fill="#e6edf3">$ curl -si &quot;$LINK&quot;</text>
+<text class="l10" x="22" y="262" fill="#9da7b3">HTTP/1.1 303 See Other</text>
+<text class="l11" x="22" y="283" fill="#9da7b3">location: http://localhost:3000/account</text>
+<text class="l12" x="22" y="304" fill="#9da7b3">set-cookie: authjs.session-token=eyJhbGciOiJkaXIiLCJlbmMiOi…</text>
+<text class="l13" x="22" y="325" fill="#e6edf3">$ curl -s -H &quot;cookie: $COOKIE&quot; localhost:3000/account</text>
+<text class="l14" x="22" y="346" fill="#9da7b3">Your account · Signed in as member@devdoor.test</text>
+<text class="l15" x="22" y="367" fill="#9da7b3">Notebook: $12 · Shipping: $5 · Total: $125</text>
+<text class="l16" x="22" y="388" fill="#7ee787"># Signed in with a real Auth.js session, and the agent can now see the bug.</text>
+<text class="l17" x="22" y="409" fill="#e6edf3">$ curl -sI &quot;$LINK&quot;</text>
+<text class="l18" x="22" y="430" fill="#9da7b3">HTTP/1.1 404 Not Found</text>
+<text class="l19" x="22" y="451" fill="#7ee787"># Each link works once and expires after 60 seconds.</text>
+</svg>

@@ -57,14 +57,23 @@
     "url": "git+https://github.com/novel-byte/devdoor.git"
   },
   "keywords": [
-    "coding-agents",
-    "agent-skills",
-    "auth",
+    "nextjs",
+    "next-auth",
     "authjs",
     "nextauth",
-    "nextjs",
+    "auth",
+    "authentication",
+    "coding-agents",
+    "ai-agents",
+    "claude-code",
+    "agent-skills",
+    "codex",
+    "cursor",
     "playwright",
+    "e2e-testing",
     "testing",
-    "dev-login"
+    "dev-login",
+    "localhost",
+    "dev-tools"
   ]
 }
