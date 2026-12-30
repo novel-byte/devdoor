@@ -41,3 +41,48 @@ Audit of devdoor before its first public npm release, made against the code on `
 | Docs | README covers setup, support, security and caveats | `README.md` | Opening doesn't say who it's for and what it isn't; no contributing guide or templates | P2 | README opening, `CONTRIBUTING.md`, issue and PR templates | Fixed in #17 |
 
 No P0 issues were found: there is no path to a session without a valid, fresh, unused ticket signed with the app's secret, and production mode always refuses.
+
+## Results (Dec 30, 2026)
+
+### Changes
+
+| Pull request | What it did |
+| --- | --- |
+| #5 | This audit |
+| #6 | Fail closed outside `development`/`test`; links bound to purpose and origin (format v2). **Held for the owner's approval: changes the public API** |
+| #7, #13 | Dependabot (monthly, grouped, no automerge), CodeQL, monthly scheduled CI, actions pinned to commits, read-only CI permissions |
+| #8 | Weekly canary lane (latest and canary Next.js, newest next-auth beta) with one self-closing issue |
+| #12 | Packed-package smoke test in a fresh app outside the repo |
+| #14 | Auth.js contract tests against Auth.js's own `/session` endpoint, run per supported @auth/core version |
+| #15 | `doctor`: errors vs warnings, version, strategy, adapter, test-user and callback checks |
+| #16 | Release workflow: trusted publishing, provenance, protected environment; changelog and release guide |
+| #17 | `SECURITY.md` (threat model, support matrix, end-of-support policy, disclosure), contributing guide, issue and PR templates, README opening |
+| #18 | Security regression tests; adapter errors redacted before they reach the 500 or the console |
+
+### Verified
+
+- Unit tests: 90 on `main` (96 with #6), including 10 Auth.js contract tests and 10 security regression tests.
+- CI on every pull request: unit tests, real-browser test, one-command setup, packed-package smoke test, and end-to-end checks (dev JWT, dev database, production) on Next.js 15.5.31 with next-auth beta.25 (Node 20), beta.29 and beta.32, and Next.js 16.5.3 with beta.32. Contract tests ran against @auth/core 0.37.2, 0.40.0 and 0.41.3.
+- Canary: passed against Next.js 16.6.0-canary.40 and the latest Next.js with next-auth beta.32.
+- `npm audit`: 0 vulnerabilities in the package (no runtime dependencies) and in the example.
+
+### Not verified, or not possible from here
+
+- The release workflow has not run. A dry run would create the `npm` environment without reviewers, so it waits for the owner's setup (`docs/releasing.md`).
+- CodeQL skips itself while the repository is private.
+- Dependabot alerts, Dependabot security updates, secret scanning and private vulnerability reporting are repository settings this automation can't change. The owner turns them on in Settings > Code security; secret scanning is only available once the repository is public (or with GitHub Advanced Security).
+
+### Release readiness
+
+Ready for a first 0.1.0 release once #6 is decided, the repository is public, the security settings above are on, and the `npm` environment and trusted publisher are set up. No P0 issues remain.
+
+### Maintenance expectations
+
+About an hour a month: review one grouped tooling pull request and, when they arrive, the Auth.js or Next.js group, which needs a look at the compatibility matrix. Each quarter, check the canary issue and decide whether to add a new Next.js or next-auth version to the CI matrix and the support table. Security reports get a reply within 7 days.
+
+### Deferred
+
+- Persistent single-use records across dev-server restarts (would need storage devdoor deliberately doesn't add).
+- A remote or shared rate limit (out of scope for a local tool).
+- Adapters beyond Auth.js and `custom()`, the Pages Router and the Edge runtime.
+- A post-1.0 support window for older majors.
