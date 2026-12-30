@@ -1,5 +1,5 @@
-# Dependency updates, kept quiet on purpose: once a month, grouped, and never
-# merged automatically. Security updates still arrive as soon as GitHub knows
+# Dependency updates, kept quiet on purpose: once a month, grouped (major
+# updates included), and never merged automatically. Security updates still arrive as soon as GitHub knows
 # about a vulnerability, separately from this schedule.
 version: 2
 updates:
@@ -16,7 +16,10 @@ updates:
       tooling:
         patterns: ["*"]
         exclude-patterns: ["@auth/*", "next-auth"]
-        update-types: [minor, patch]
+    ignore:
+      # Type definitions follow the oldest supported Node.js (20), not the newest.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /examples/next-authjs
@@ -31,10 +34,14 @@ updates:
       example-tooling:
         patterns: ["*"]
         exclude-patterns: ["next", "next-auth", "@auth/*", "react", "react-dom"]
-        update-types: [minor, patch]
     ignore:
       # The example links to the local devdoor checkout.
       - dependency-name: devdoor
+      # The example stays on what a typical Next.js app uses.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
