@@ -11,6 +11,10 @@ Coding agents won't type passwords, so they get stuck at your login page. With d
 
 It isn't a sandbox: the agent can do whatever your test user can, so give test users only the access you'd give the agent.
 
+## Why
+
+Coding agents refuse to type passwords, even for test accounts on localhost, so they stop the moment they need to check a signed-in page ([anthropics/claude-code#78160](https://github.com/anthropics/claude-code/issues/78160)). devdoor gives them a fresh, one-time signed-in link for each test user whenever they ask, so nobody has to hand-write a dev-login endpoint in every project.
+
 ## Quick start (Next.js + Auth.js)
 
 ```bash
@@ -35,6 +39,8 @@ If your app adds data at sign-in, such as a role, see [How the session works](#h
 - **Node.js** 20 and newer
 
 Not supported: `next-auth` v4, the Pages Router, the Edge runtime and Supabase. [SECURITY.md](SECURITY.md#support-matrix) lists the exact versions tested.
+
+Using Laravel, Better Auth or Clerk? Use their own tools; the [dev-signin skill](skills/dev-signin/SKILL.md) points agents to them.
 
 ## Mounting the door yourself
 
