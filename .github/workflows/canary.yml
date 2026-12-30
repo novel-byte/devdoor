@@ -28,8 +28,6 @@ jobs:
           - { lane: "latest Next.js", next: "latest", next-auth: "beta" }
           - { lane: "Next.js canary", next: "canary", next-auth: "beta" }
     name: ${{ matrix.lane }}
-    outputs:
-      result: ${{ steps.e2e.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -39,20 +37,25 @@ jobs:
       - run: npm ci
       - name: Install upcoming versions into the example
         id: install
+        continue-on-error: true
         working-directory: examples/next-authjs
+        # Prereleases such as 16.6.0-canary.40 fall outside next-auth's declared
+        # peer range by semver rules, so peer checks are relaxed here only.
         run: |
           npm ci
-          npm install --no-save next@${{ matrix.next }} next-auth@${{ matrix.next-auth }}
+          npm install --no-save --legacy-peer-deps next@${{ matrix.next }} next-auth@${{ matrix.next-auth }}
           echo "versions=next $(node -p 'require("next/package.json").version'), next-auth $(node -p 'require("next-auth/package.json").version')" >> "$GITHUB_OUTPUT"
       - name: End-to-end checks
         id: e2e
+        if: ${{ steps.install.outcome == 'success' }}
         continue-on-error: true
         working-directory: examples/next-authjs
         run: SKIP_EXPIRY=1 ./scripts/e2e.sh
       - name: Record the result
         run: |
           mkdir -p result
-          echo "${{ matrix.lane }} (${{ steps.install.outputs.versions }}): ${{ steps.e2e.outcome }}" > "result/${{ strategy.job-index }}.txt"
+          if [ "${{ steps.install.outcome }}" != success ]; then outcome="failure (install)"; else outcome="${{ steps.e2e.outcome }}"; fi
+          echo "${{ matrix.lane }} (${{ steps.install.outputs.versions }}): $outcome" > "result/${{ strategy.job-index }}.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: canary-${{ strategy.job-index }}
