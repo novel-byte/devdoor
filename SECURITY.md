@@ -70,12 +70,12 @@ A route in your app that, during local development only, turns a short-lived sig
 | The door is on but nobody meant it | Refuses unless `DEVDOOR_ENABLE=1` and a secret of at least 32 characters are set | `test/door.test.ts` |
 | Another device on the network, or a tunnel such as ngrok | Refuses unless the URL and `Host` are local names, every `x-forwarded-for` entry is loopback, `x-forwarded-host` is local and there's no `Forwarded`, `X-Real-IP`, `CF-Connecting-IP` or `True-Client-IP` from elsewhere | `test/door.test.ts`; the example's proxy-header test |
 | Someone guesses or forges a link | Links are HMAC-SHA256 signed with `DEVDOOR_SECRET` and compared in constant time; a bad signature is a 404 | `test/ticket.test.ts` |
-| A link leaks (logs, history, screenshots) | Links last 60 seconds by default (300 at most) and work once | `test/ticket.test.ts`, `test/door.test.ts`, the example's reuse test |
-| Guessing at scale | After 10 bad links in a minute, the door shuts for a minute, even for good links | `test/throttle.test.ts` |
+| A link leaks (logs, history, screenshots) | Links last 60 seconds by default (300 at most) and work once, also when opened many times at the same moment | `test/ticket.test.ts`, `test/security.test.ts`, the example's reuse and concurrency tests |
+| Guessing at scale | After 10 bad links in a minute (forged, expired or already used), the door shuts for a minute, even for good links. Missing links, foreign hosts, proxies and unknown personas don't count | `test/throttle.test.ts` |
 | A link that redirects somewhere else | Only same-site paths are accepted as redirect targets | `test/door.test.ts` |
 | A link asks for a user who isn't configured | Only personas in `devdoor.config.ts` (own properties, not prototype keys) | `test/door.test.ts` |
 | A malicious website in the agent's browser | It can't make a valid link without the secret; the door only answers GET and only sets a cookie on success; the response has `Cache-Control: no-store` and `Referrer-Policy: no-referrer` | `test/door.test.ts` |
-| Secrets leak through errors or logs | Hints name the refusal reason and the fix, never a secret or a ticket; `doctor` never prints secret values; no hints are logged in production | `test/door.test.ts`, `test/cli.test.ts` |
+| Secrets leak through errors or logs | Hints name the refusal reason and the fix, never a secret or a ticket; when the adapter fails, the 500 and the console line have secret-looking env values and connection-string passwords taken out; the success response carries no ticket or secret; `doctor` never prints secret values; no hints are logged in production | `test/security.test.ts`, `test/cli.test.ts` |
 | A stale or tampered package | Zero runtime dependencies; the published files are checked by the packed-package smoke test; releases are published from CI with npm provenance | `scripts/pack-smoke.sh`, `.github/workflows/release.yml` |
 
 ### Known limits

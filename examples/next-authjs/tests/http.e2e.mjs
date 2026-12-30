@@ -91,6 +91,15 @@ if (EXPECT === "open") {
     forged.searchParams.set("t", forged.searchParams.get("t").slice(0, -4) + "AAAA");
     assert.equal((await fetch(forged, { redirect: "manual" })).status, 404);
   });
+
+  test("one link opened six times at once signs in exactly once", async () => {
+    // Six, not more: each refused replay counts toward the lockout of 10 bad links a minute.
+    const url = doorUrl();
+    const results = await Promise.all(Array.from({ length: 6 }, () => fetch(url, { redirect: "manual" })));
+    const statuses = results.map((r) => r.status).sort();
+    assert.deepEqual(statuses, [303, 404, 404, 404, 404, 404]);
+    assert.equal(results.filter((r) => r.headers.getSetCookie().length > 0).length, 1);
+  });
 } else {
   test("the door stays shut and sets no cookie", async () => {
     const res = await fetch(doorUrl(), { redirect: "manual" });

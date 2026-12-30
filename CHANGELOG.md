@@ -16,7 +16,8 @@ devdoor hasn't been published to npm yet. The version in `package.json` (0.3.0) 
 ### Security
 
 - The door refuses in production, on hosting platforms, without `DEVDOOR_ENABLE=1` or a 32-character secret, on non-local hosts, behind proxies or tunnels, for anything but GET, and after 10 bad links in a minute (one-minute lockout).
-- Links are HMAC-SHA256 signed, expire after 60 seconds (300 at most) and work once.
+- Links are HMAC-SHA256 signed, expire after 60 seconds (300 at most) and work once, including when opened many times at the same moment.
+- When the adapter fails, the 500 response and the console line no longer show secret-looking environment values or passwords inside connection URLs.
 
 ### Testing and maintenance
 

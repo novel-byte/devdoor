@@ -1,5 +1,6 @@
 import { NonceStore, verifyTicket, MIN_SECRET_LENGTH } from "./ticket.js";
 import type { CookieToSet, DoorOptions, RefuseReason } from "./types.js";
+import { redactSecrets } from "./redact.js";
 
 const DEFAULT_HOSTS = ["localhost", "127.0.0.1", "[::1]", "::1"];
 
@@ -186,8 +187,9 @@ export function createDoor(options: DoorOptions): (request: Request) => Promise<
     try {
       ({ cookies } = await options.adapter.createSession({ persona: payload.p, profile, request }));
     } catch (e) {
-      // Only reached with a valid, fresh ticket, so the message goes to the developer.
-      const message = e instanceof Error ? e.message : String(e);
+      // Only reached with a valid, fresh ticket, so the message goes to the developer,
+      // with secret values and connection-string passwords taken out.
+      const message = redactSecrets(e instanceof Error ? e.message : String(e), process.env, [secret]);
       console.error(`[devdoor] couldn't create a session for "${payload.p}": ${message}`);
       return new Response(`devdoor couldn't create a session for "${payload.p}": ${message}\n`, {
         status: 500,
